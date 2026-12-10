@@ -255,6 +255,18 @@
     .news-date { font-size: 0.72rem; color: var(--muted); font-family: 'Roboto Mono', monospace; }
     .news-title { font-size: 1.02rem; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
     .news-text { font-size: 0.87rem; color: var(--text); line-height: 1.55; opacity: .92; }
+    .news-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .news-action-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 20px; padding: 6px 12px; font-size: 0.82rem; font-family: 'Inter', sans-serif; cursor: pointer; }
+    .news-action-btn.liked { border-color: #e0245e; color: #e0245e; }
+    .news-comments { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+    .news-comment { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .news-comment:last-child { border-bottom: none; }
+    .news-comment-body { flex: 1; min-width: 0; }
+    .news-comment-name { font-weight: 700; font-size: 0.82rem; }
+    .news-comment-text { font-size: 0.85rem; line-height: 1.5; word-break: break-word; }
+    .news-comment-time { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+    .news-comment-form { display: flex; gap: 8px; margin-top: 10px; }
+    .news-comment-input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 20px; font-size: 0.85rem; font-family: 'Inter', sans-serif; outline: none; }
     .empty-timeline { text-align: center; padding: 24px; color: var(--muted); font-size: 0.85rem; }
 
     /* ── PRÓXIMAS PARTIDAS ── */
@@ -1014,8 +1026,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.10.4';
+const APP_VERSION = '2.10.5';
 const CHANGELOG = [
+  {
+    version: '2.10.5', date: '10/12/2026',
+    items: [
+      'Agora dá pra curtir e comentar nas notícias do feed.',
+    ]
+  },
   {
     version: '2.10.4', date: '10/12/2026', admin: true,
     items: [
@@ -1274,14 +1292,34 @@ function closeChangelogModal() { document.getElementById('changelog-modal').clas
 // sem image, usa a foto padrão do VLT de Sobral).
 const NEWS_DEFAULT_IMAGE = 'https://upload.wikimedia.org/wikipedia/commons/9/99/VLT_de_Sobral_junto_%C3%A0s_casas.webp';
 const TIMELINE_NEWS = [
-  { date: '10/12/2026', tag: 'Aviso', title: 'Domingo: sem operação regular', dot: 'amber',
+  { id: 'domingo-sem-operacao', date: '10/12/2026', tag: 'Aviso', title: 'Domingo: sem operação regular', dot: 'amber',
     text: 'O VLT de Sobral normalmente não opera aos domingos. Em datas especiais (Enem, eleições) há operação com horários diferentes, anunciada no mural de avisos.' },
   {
-    date: '10/12/2026', tag: 'Novidade', title: 'Linha do Tempo no ar',
+    id: 'linha-do-tempo-no-ar', date: '10/12/2026', tag: 'Novidade', title: 'Linha do Tempo no ar',
     text: 'Agora o VLT NEWS tem uma Linha do Tempo com as notícias do VLT de Sobral, atualizada todos os dias.'
   },
 ];
 
+// ── Curtidas e comentários nas notícias ──
+let newsLikes = {}; // news_id -> Set(user_id)
+let newsComments = {}; // news_id -> [{id, user_id, user_seq, text, created_at}]
+let newsCommentsOpen = {}; // news_id -> bool
+function newsIdOf(item, idx) { return (item && item.id) || ('n' + idx); }
+async function loadNewsInteractions() {
+  await checkIsAdminSite();
+  try {
+    const [lRes, cRes] = await Promise.all([
+      fetch(`${SUPABASE_URL}/rest/v1/news_likes?select=news_id,user_id&limit=1000`, { headers: SB }),
+      fetch(`${SUPABASE_URL}/rest/v1/news_comments?select=id,news_id,user_id,user_seq,text,created_at&order=created_at.asc&limit=500`, { headers: SB }),
+    ]);
+    const likes = await lRes.json();
+    const comments = await cRes.json();
+    newsLikes = {}; newsComments = {};
+    (likes || []).forEach(l => { (newsLikes[l.news_id] = newsLikes[l.news_id] || new Set()).add(l.user_id); });
+    (comments || []).forEach(c => { (newsComments[c.news_id] = newsComments[c.news_id] || []).push(c); });
+  } catch (e) {}
+  renderTimeline();
+}
 function renderTimeline() {
   const list = document.getElementById('timeline-list');
   if (!list) return;
@@ -1289,9 +1327,16 @@ function renderTimeline() {
     list.innerHTML = '<div class="empty-timeline">Nenhuma notícia ainda.</div>';
     return;
   }
-  list.innerHTML = TIMELINE_NEWS.map(item => {
+  list.innerHTML = TIMELINE_NEWS.map((item, idx) => {
     const img = item.image || NEWS_DEFAULT_IMAGE;
     const tagClass = item.dot === 'amber' ? ' amber' : item.dot === 'red' ? ' red' : '';
+    const nid = newsIdOf(item, idx);
+    const likes = newsLikes[nid] || new Set();
+    const liked = currentUser && likes.has(currentUser.id);
+    const comments = newsComments[nid] || [];
+    const open = !!newsCommentsOpen[nid];
+    const commentsHtml = open ? `<div class="news-comments">${comments.length ? comments.map(c => newsCommentHtml(c)).join('') : '<div class="empty-comments">Nenhum comentário ainda. Seja o primeiro!</div>'}
+      <div class="news-comment-form"><input class="news-comment-input" id="news-comment-input-${nid}" placeholder="Escreve um comentário..." maxlength="500" onkeydown="if(event.key==='Enter')postNewsComment('${nid}')"><button class="comment-send" onclick="postNewsComment('${nid}')">Enviar</button></div></div>` : '';
     return `
     <article class="news-card">
       <img class="news-img" src="${escapeHtml(img)}" alt="" loading="lazy" onerror="this.style.display='none'" />
@@ -1299,9 +1344,67 @@ function renderTimeline() {
         <div class="news-meta"><span class="news-tag${tagClass}">${escapeHtml(item.tag || 'Notícia')}</span><span class="news-date">${escapeHtml(item.date)}</span></div>
         <div class="news-title">${escapeHtml(item.title)}</div>
         <div class="news-text">${escapeHtml(item.text)}</div>
+        <div class="news-actions">
+          <button class="news-action-btn${liked ? ' liked' : ''}" onclick="toggleNewsLike('${nid}')">❤️ ${likes.size || ''}</button>
+          <button class="news-action-btn" onclick="toggleNewsComments('${nid}')">💬 ${comments.length || ''}</button>
+        </div>
+        ${commentsHtml}
       </div>
     </article>`;
   }).join('');
+}
+function newsCommentHtml(c) {
+  const prof = reporterProfiles[c.user_id] || null;
+  const name = (prof && prof.nickname) ? prof.nickname : (c.user_seq ? 'Usuário #' + String(c.user_seq).padStart(3, '0') : 'Alguém');
+  const mine = currentUser && c.user_id === currentUser.id;
+  const canDel = mine || isAdminUser === true;
+  return `<div class="news-comment"><div class="rank-avatar">${avatarHtml(prof, c.user_seq || 0, 30)}</div><div class="news-comment-body"><div class="news-comment-name">${escapeHtml(name)} <span class="news-comment-time">${timeAgo(c.created_at)}</span>${canDel ? ` <button class="report-del" title="Apagar comentário" onclick="deleteNewsComment(${c.id}, '${c.news_id}')">🗑️</button>` : ''}</div><div class="news-comment-text">${escapeHtml(c.text)}</div></div></div>`;
+}
+async function toggleNewsLike(nid) {
+  if (!currentUser) { notifyToast('Entra na tua conta pra curtir.'); switchTab('comunidade'); return; }
+  const uid = currentUser.id;
+  const liked = (newsLikes[nid] || new Set()).has(uid);
+  try {
+    if (liked) {
+      await fetch(`${SUPABASE_URL}/rest/v1/news_likes?news_id=eq.${encodeURIComponent(nid)}&user_id=eq.${uid}`, { method: 'DELETE', headers: await authHeaders() });
+      newsLikes[nid].delete(uid);
+    } else {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/news_likes`, { method: 'POST', headers: await authHeaders(), body: JSON.stringify({ news_id: nid, user_id: uid }) });
+      if (!r.ok) throw new Error('like');
+      (newsLikes[nid] = newsLikes[nid] || new Set()).add(uid);
+    }
+    renderTimeline();
+  } catch (e) { notifyToast('Não consegui curtir. Tenta de novo.'); }
+}
+function toggleNewsComments(nid) {
+  newsCommentsOpen[nid] = !newsCommentsOpen[nid];
+  renderTimeline();
+}
+async function postNewsComment(nid) {
+  const input = document.getElementById('news-comment-input-' + nid);
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+  const myId = myReporterId() || getOrCreateReporterId();
+  let mySeq = null;
+  try { const v = localStorage.getItem('vlt_reporter_seq'); mySeq = v ? parseInt(v, 10) : null; } catch (e) {}
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/news_comments`, { method: 'POST', headers: currentUser ? await authHeaders() : SB, body: JSON.stringify({ news_id: nid, user_id: myId, user_seq: mySeq, text }) });
+    if (!r.ok) { notifyToast('Não consegui enviar. Tenta de novo.'); return; }
+    input.value = '';
+    newsCommentsOpen[nid] = true;
+    await loadNewsInteractions();
+  } catch (e) { notifyToast('Não consegui enviar. Tenta de novo.'); }
+}
+async function deleteNewsComment(id, nid) {
+  if (!id) return;
+  if (!currentUser) return;
+  if (!confirm('Apagar este comentário?')) return;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/news_comments?id=eq.${id}`, { method: 'DELETE', headers: await authHeaders() });
+    if (!r.ok) { notifyToast('Não consegui apagar. Tenta de novo.'); return; }
+    await loadNewsInteractions();
+  } catch (e) { notifyToast('Não consegui apagar. Tenta de novo.'); }
 }
 
 
@@ -3239,7 +3342,7 @@ async function init() {
     const client = getAuthClient();
     if (client) { client.auth.onAuthStateChange((_e, session) => { currentUser = (session && session.user) || null; renderAccountCard(); }); authListenerOn = true; }
   }
-  renderTimeline();
+  loadNewsInteractions();
   initMap();
   await Promise.all([loadStatus(), loadComments(), loadLinks(), loadDelays(), loadCommunityReports(), loadVerifiedReporters()]);
   renderTracker();
