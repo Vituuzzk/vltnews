@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VLT NEWS – Sobral</title>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#1a7a3c" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -334,6 +339,12 @@
     .op-pills { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 16px 4px; }
     .op-pill { display: inline-flex; align-items: center; gap: 7px; font-size: 0.78rem; font-weight: 600; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; }
     .op-pill i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .op-pill.online { background: rgba(43,125,233,.14); color: #8db8f5; }
+    .sunday-banner { display: none; background: rgba(245,200,66,.12); border: 1px solid rgba(245,200,66,.45); border-radius: 12px; padding: 12px 16px; font-size: 0.86rem; line-height: 1.45; margin-bottom: 14px; }
+    .sunday-banner b { color: #f5c842; }
+    .install-btn { background: var(--green); color: #fff; border: none; border-radius: 999px; padding: 7px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer; margin-left: 8px; white-space: nowrap; }
+    .top-empty { padding: 14px 16px; font-size: 0.86rem; color: var(--muted); }
+    .station-photo-btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
     .op-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
     .op-row:last-child { border-bottom: none; }
     .op-badge { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 0.95rem; letter-spacing: 1px; color: #fff; flex-shrink: 0; }
@@ -460,6 +471,7 @@
 </header>
 
 <main>
+  <div class="sunday-banner" id="sunday-banner">📅 <b>Hoje é domingo</b> — o VLT de Sobral normalmente não opera aos domingos. Em datas especiais (Enem, eleições) há operação com horários diferentes, anunciada no mural de avisos.</div>
 
   <!-- PRÓXIMAS PARTIDAS -->
   <div class="card">
@@ -517,6 +529,15 @@
   </div>
 
   <!-- LINKS -->
+  <!-- TOP COLABORADORES -->
+  <div class="card">
+    <div class="card-header">
+      <span>🏆</span><h2>Top colaboradores</h2><span class="badge">COMUNIDADE</span>
+    </div>
+    <div id="top-reporters"><div class="top-empty">Carregando...</div></div>
+    <div class="card-footer">Quem mais reporta o trem ajuda todo mundo a saber onde ele está.</div>
+  </div>
+
   <div class="card">
     <div class="card-header"><span>🔗</span><h2>Links</h2></div>
     <div class="links-body" id="links-body"></div>
@@ -767,8 +788,19 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 const CHANGELOG = [
+  {
+    version: '2.2.0', date: '10/12/2026',
+    items: [
+      'Domingo: aviso de que não há operação regular aos domingos; próximas partidas mostram a primeira de segunda.',
+      'Top colaboradores: ranking de quem mais reporta o trem.',
+      'PWA: dá pra instalar o site na tela inicial como aplicativo.',
+      'Quando o status de uma linha muda, o site avisa com som e mensagem.',
+      'Pessoas online agora, visível pra todo mundo no Status operacional.',
+      'Fotos da comunidade nas páginas das estações: qualquer um pode enviar uma foto.',
+    ]
+  },
   {
     version: '2.1.0', date: '10/12/2026',
     items: [
@@ -883,13 +915,11 @@ function closeChangelogModal() { document.getElementById('changelog-modal').clas
 // Campos: date (dd/mm/aaaa), tag (ex: Novidade, Horários, Aviso, Obras), title, text,
 // dot (opcional: 'amber' ou 'red'; padrão verde).
 const TIMELINE_NEWS = [
+  { date: '10/12/2026', tag: 'Aviso', title: 'Domingo: sem operação regular', dot: 'amber',
+    text: 'O VLT de Sobral normalmente não opera aos domingos. Em datas especiais (Enem, eleições) há operação com horários diferentes, anunciada no mural de avisos.' },
   {
     date: '10/12/2026', tag: 'Novidade', title: 'Linha do Tempo no ar',
     text: 'Agora o VLT NEWS tem uma Linha do Tempo com as notícias do VLT de Sobral, atualizada todos os dias.'
-  },
-  {
-    date: '06/12/2026', tag: 'Horários', title: 'Horário de domingo', dot: 'amber',
-    text: 'Aos domingos, o VLT Norte roda das 8h54 às 16h21 e o VLT Sul das 9h19 às 15h58.'
   },
 ];
 
@@ -1232,6 +1262,11 @@ const OP_STATUS_MAP = {
   red:    { label: 'Muito atrasado',       color: '#e03c3c' },
   black:  { label: 'Fora de operação',     color: '#888' }
 };
+// ── v2.2.0: presença online, ranking e fotos da comunidade ──
+let onlineCount = null;
+let statusFirstLoad = true;
+let topReporters = [];
+
 function renderOpStatus() {
   const el = document.getElementById('op-status');
   if (!el) return;
@@ -1259,6 +1294,7 @@ function renderOpStatus() {
     + '<span class="op-pill"><i style="background:#23a455"></i>' + normal + (normal === 1 ? ' linha normal' : ' linhas normais') + '</span>'
     + (delayed ? '<span class="op-pill"><i style="background:#f5c842"></i>' + delayed + ' com atraso</span>' : '')
     + (stopped ? '<span class="op-pill"><i style="background:#e03c3c"></i>' + stopped + ' fora de operação</span>' : '')
+    + (onlineCount !== null ? '<span class="op-pill online"><i style="background:#2b7de9"></i>' + onlineCount + (onlineCount === 1 ? ' pessoa online agora' : ' pessoas online agora') + '</span>' : '')
     + '</div>';
   el.innerHTML = pills + rows + '<div class="op-updated">Status atualizado pelo administrador do site.</div>';
 }
@@ -1303,13 +1339,18 @@ function nextPassages(line, station, count) {
   out.sort((a, b) => a.min - b.min);
   return out.slice(0, count || 3);
 }
-function openStationDetail(name) {
+async function openStationDetail(name) {
   closePressMenu();
   openTrainLine = null; // a janela do trem não pode sobrescrever a da estação no refresh
   const full = STATION_FULL[name] || name;
   const lines = stationLines(name);
   const coord = STATION_COORDS[name];
   const addr = STATION_ADDRESS[name] || 'Sobral – CE';
+  const photo = await loadStationPhoto(name);
+  const who = photo && photo.reporter_seq ? 'Usuário #' + String(photo.reporter_seq).padStart(3, '0') : 'comunidade';
+  const photoHtml = photo
+    ? '<div class="station-photo"><img src="' + photo.photo_url + '" alt="Foto da estação ' + escapeHtml(full) + '" /><div class="station-photo-cap">Foto da comunidade · ' + who + (photo.created_at ? ' · ' + timeAgo(photo.created_at) : '') + '</div></div>'
+    : '<div class="station-photo"><img src="' + STATION_PHOTO + '" alt="VLT de Sobral" /><div class="station-photo-cap">VLT de Sobral · foto: Wikimedia Commons</div></div>';
   const chips = lines.map(l => '<span class="station-chip ' + l + '">' + (l === 'sul' ? '🟢 Linha Sul' : '🔵 Linha Norte') + '</span>').join('');
   const statusRows = lines.map(l => {
     const color = lineStatuses[l] || 'green';
@@ -1331,7 +1372,7 @@ function openStationDetail(name) {
   ).join('');
   const mapsUrl = coord ? 'https://www.google.com/maps/dir/?api=1&destination=' + coord[0] + ',' + coord[1] : '#';
   document.getElementById('train-sheet-content').innerHTML =
-    '<div class="station-photo"><img src="' + STATION_PHOTO + '" alt="VLT de Sobral" /><div class="station-photo-cap">VLT de Sobral · foto: Wikimedia Commons</div></div>'
+    photoHtml
     + '<div class="station-title"><h3>' + escapeHtml(full) + '</h3><div class="station-chips">' + chips + '</div></div>'
     + '<div class="station-sec">Informações</div>'
     + '<div class="train-sheet-row"><span class="lbl">Endereço</span><span class="val">' + escapeHtml(addr) + '</span></div>'
@@ -1341,6 +1382,7 @@ function openStationDetail(name) {
     + '<div class="station-actions">'
     + '<button onclick="showStationOnMap(\'' + name.replace(/\'/g, "\\'") + '\')">Ver no mapa</button>'
     + '<a class="primary" href="' + mapsUrl + '" target="_blank" rel="noopener">Como chegar →</a>'
+    + '<button class="station-photo-btn" onclick="uploadStationPhoto(\'' + name.replace(/\'/g, "\\'") + '\')">📷 Enviar foto desta estação</button>'
     + '</div>';
   document.getElementById('train-sheet').classList.add('open');
   document.getElementById('train-sheet-backdrop').classList.add('open');
@@ -1448,6 +1490,8 @@ function closeTrainDetail() {
 }
 
 // ── Próximas partidas: próxima saída de cada linha + contagem regressiva ──
+function isSunday() { return new Date().getDay() === 0; }
+
 function nextDeparturesForLine(line) {
   const data = SCHEDULES[line];
   const now = effectiveNowMin(line);
@@ -1459,7 +1503,7 @@ function nextDeparturesForLine(line) {
     });
   }
   trips.sort((a, b) => a.start - b.start);
-  const upcoming = trips.filter(t => t.start >= now);
+  const upcoming = isSunday() ? [] : trips.filter(t => t.start >= now);
   if (upcoming.length > 0) return { first: upcoming[0], second: upcoming[1] || null, tomorrow: false };
   return { first: trips[0], second: trips[1] || null, tomorrow: true };
 }
@@ -1469,11 +1513,12 @@ function renderNextDepartures() {
   if (!el) return;
   el.innerHTML = [['sul', 'VLT Sul'], ['norte', 'VLT Norte']].map(([line, label]) => {
     const { first, second, tomorrow } = nextDeparturesForLine(line);
+    const sunday = isSunday();
     const inMin = tomorrow ? null : Math.max(0, first.start - effectiveNowMin(line));
     const color = (typeof lineStatuses !== 'undefined' && lineStatuses[line]) || 'green';
     const dotColor = (STATUS_MAP[color] || STATUS_MAP.green).color;
     const countHtml = tomorrow
-      ? '<div class="next-dep-num" style="font-size:1.5rem">amanhã</div><div class="next-dep-unit">primeira às ' + first.timeStr + '</div>'
+      ? '<div class="next-dep-num" style="font-size:1.5rem">' + (sunday ? 'segunda' : 'amanhã') + '</div><div class="next-dep-unit">primeira às ' + first.timeStr + '</div>'
       : inMin <= 0
         ? '<div class="next-dep-num" style="font-size:1.5rem">agora</div><div class="next-dep-unit">saindo</div>'
         : '<div class="next-dep-num">' + inMin + '</div><div class="next-dep-unit">min</div>';
@@ -2037,6 +2082,10 @@ function selectScheduleLine(line, el) {
   document.querySelectorAll('.schedule-tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
   renderSchedule();
+  if (isSunday()) { const sb = document.getElementById('sunday-banner'); if (sb) sb.style.display = 'block'; }
+  loadTopReporters();
+  heartbeatOnline();
+  loadOnlineCount();
 }
 function selectScheduleDir(dir) {
   schedDir = dir;
@@ -2074,8 +2123,138 @@ const STATUS_MAP = {
   black:  { color: '#555',    label: 'Fora de operação' }
 };
 
+function notifyToast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 5000);
+}
+
+function getVisitorId() {
+  let id = null;
+  try { id = localStorage.getItem('vlt_visitor_id'); } catch (e) {}
+  if (!id) {
+    id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    try { localStorage.setItem('vlt_visitor_id', id); } catch (e) {}
+  }
+  return id;
+}
+
+// ── Pessoas online agora (público): cada visitante manda um sinal a cada 30 s ──
+async function heartbeatOnline() {
+  try {
+    const now = new Date();
+    await fetch(`${SUPABASE_URL}/rest/v1/online_presence`, {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ visitor_id: getVisitorId(), last_seen: now.toISOString() })
+    });
+    const stale = new Date(now.getTime() - 5 * 60000).toISOString();
+    fetch(`${SUPABASE_URL}/rest/v1/online_presence?last_seen=lt.${encodeURIComponent(stale)}`, { method: 'DELETE', headers: SB }).catch(() => {});
+  } catch (e) { /* sem presença por enquanto */ }
+}
+async function loadOnlineCount() {
+  try {
+    const since = new Date(Date.now() - 90000).toISOString();
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/online_presence?select=visitor_id&last_seen=gt.${encodeURIComponent(since)}&limit=500`, { headers: SB });
+    if (!r.ok) return;
+    const data = await r.json();
+    onlineCount = (data || []).length;
+    renderOpStatus();
+  } catch (e) { /* sem contagem por enquanto */ }
+}
+
+// ── Top colaboradores: quem mais reportou o trem ──
+async function loadTopReporters() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?select=reporter_seq,reporter_id,reported_at&order=reported_at.desc&limit=500`, { headers: SB });
+    if (!r.ok) return;
+    const data = await r.json();
+    const counts = {};
+    (data || []).forEach(rep => {
+      const seq = rep.reporter_seq;
+      if (seq == null) return;
+      if (!counts[seq]) counts[seq] = { seq, reporter_id: rep.reporter_id, n: 0 };
+      counts[seq].n++;
+    });
+    topReporters = Object.values(counts).sort((a, b) => b.n - a.n).slice(0, 5);
+    renderTopReporters();
+  } catch (e) { /* sem ranking por enquanto */ }
+}
+function renderTopReporters() {
+  const el = document.getElementById('top-reporters');
+  if (!el) return;
+  if (!topReporters.length) { el.innerHTML = '<div class="top-empty">Nenhum reporte ainda — seja o primeiro a reportar o trem!</div>'; return; }
+  el.innerHTML = topReporters.map((t, i) => {
+    const verified = (typeof verifiedReporters !== 'undefined' && verifiedReporters) ? verifiedReporters.has(t.reporter_id) : false;
+    const medal = ['🥇', '🥈', '🥉', '4º', '5º'][i] || (i + 1) + 'º';
+    return '<div class="op-row"><div class="op-badge" style="background:#2a2a2a;color:#fff">' + medal + '</div>'
+      + '<div class="op-info"><div class="op-line">Usuário #' + String(t.seq).padStart(3, '0') + (verified ? ' ✅' : '') + '</div><div class="op-route">reportes da comunidade</div></div>'
+      + '<div class="op-status">' + t.n + ' reporte' + (t.n > 1 ? 's' : '') + '</div></div>';
+  }).join('');
+}
+
+// ── Fotos da comunidade nas estações ──
+function slugify(str) { return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+async function loadStationPhoto(name) {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/station_photos?station=eq.${encodeURIComponent(name)}&order=created_at.desc&limit=1&select=photo_url,reporter_seq,created_at`, { headers: SB });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return (d && d[0]) ? d[0] : null;
+  } catch (e) { return null; }
+}
+function fileToJpeg(file, maxW) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, maxW / img.width);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? resolve(b) : reject(new Error('blob')), 'image/jpeg', 0.8);
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+function uploadStationPhoto(name) {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = () => { const f = input.files[0]; if (f) sendStationPhoto(name, f); };
+  input.click();
+}
+async function sendStationPhoto(name, file) {
+  try {
+    notifyToast('Enviando foto...');
+    const blob = await fileToJpeg(file, 1200);
+    const fname = slugify(name) + '-' + Date.now() + '.jpg';
+    const up = await fetch(`${SUPABASE_URL}/storage/v1/object/station-photos/${fname}`, {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'image/jpeg' },
+      body: blob
+    });
+    if (!up.ok) throw new Error('upload ' + up.status);
+    const url = `${SUPABASE_URL}/storage/v1/object/public/station-photos/${fname}`;
+    let reporterId = null, reporterSeq = null;
+    try { reporterId = localStorage.getItem('vlt_reporter_id'); reporterSeq = localStorage.getItem('vlt_reporter_seq'); } catch (e) {}
+    await fetch(`${SUPABASE_URL}/rest/v1/station_photos`, {
+      method: 'POST', headers: SB,
+      body: JSON.stringify({ station: name, photo_url: url, reporter_id: reporterId, reporter_seq: reporterSeq ? parseInt(reporterSeq, 10) : null })
+    });
+    notifyToast('Foto enviada! Ela já aparece na página da estação. 📷');
+    openStationDetail(name);
+  } catch (e) {
+    notifyToast('Não foi possível enviar a foto. Tente novamente.');
+  }
+}
+
 async function loadStatus() {
   try {
+    const prevStatuses = { ...lineStatuses };
     const r = await fetch(`${SUPABASE_URL}/rest/v1/status`, { headers: SB });
     const data = await r.json();
     if (data && data.length > 0) {
@@ -2084,6 +2263,17 @@ async function loadStatus() {
         if (item.line === 'norte') { lineStatuses.norte = item.color; lineStatusUpdated.norte = item.updated_at; }
       });
     }
+    if (!statusFirstLoad) {
+      ['sul', 'norte'].forEach(l => {
+        if (prevStatuses[l] && prevStatuses[l] !== lineStatuses[l]) {
+          const s = OP_STATUS_MAP[lineStatuses[l]] || OP_STATUS_MAP.green;
+          const delay = (typeof lineDelays !== 'undefined' && lineDelays[l]) || 0;
+          notifyToast((l === 'sul' ? 'VLT Sul' : 'VLT Norte') + ': ' + s.label + (delay > 0 ? ' (+' + delay + ' min)' : ''));
+          try { playBibi(2); } catch (e) {}
+        }
+      });
+    }
+    statusFirstLoad = false;
     // Atualiza indicador do header com o status da linha ativa no tracker
     applyHeaderStatus();
     renderOpStatus();
@@ -2267,8 +2457,38 @@ async function init() {
   setInterval(updateTrainMarker, 1000); // trem desliza suave no mapa, em vez de pular a cada minuto
   setInterval(() => { renderNextDepartures(); refreshTrainDetail(); checkTrainAlerts(); }, 30000);
   setInterval(loadComments,  120000);
+  setInterval(loadTopReporters, 300000);
+  setInterval(() => { heartbeatOnline(); loadOnlineCount(); }, 30000);
   setInterval(async () => { await Promise.all([loadCommunityReports(), loadVerifiedReporters()]); if (trackerMode==='comunidade') renderTracker(); }, 30000);
 }
+// ── PWA: instalar o site na tela inicial como aplicativo ──
+let deferredInstallPrompt = null;
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+}
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const b = document.getElementById('install-btn');
+  if (b) b.style.display = 'inline-block';
+});
+function promptInstall() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(() => {
+    deferredInstallPrompt = null;
+    const b = document.getElementById('install-btn');
+    if (b) b.style.display = 'none';
+  });
+}
+(function addInstallBtn() {
+  const label = document.getElementById('status-label');
+  if (!label || !label.parentElement) return;
+  const b = document.createElement('button');
+  b.id = 'install-btn'; b.className = 'install-btn'; b.textContent = '📲 Instalar app'; b.style.display = 'none';
+  b.onclick = promptInstall;
+  label.parentElement.appendChild(b);
+})();
 init();
 </script>
 </body>
