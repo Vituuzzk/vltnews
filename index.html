@@ -350,6 +350,14 @@
     .install-btn { background: var(--green); color: #fff; border: none; border-radius: 999px; padding: 7px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer; margin-left: 8px; white-space: nowrap; }
     .top-empty { padding: 14px 16px; font-size: 0.86rem; color: var(--muted); }
     .rank-avatar { flex-shrink: 0; display: flex; align-items: center; }
+    #map-next-departures { border-bottom: 1px solid var(--border); }
+    .map-dep { display: flex; gap: 8px; align-items: center; font-size: 0.82rem; padding: 8px 12px; }
+    .map-dep + .map-dep { border-top: 1px solid var(--border); }
+    .map-dep-route { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .map-dep-when { font-weight: 700; white-space: nowrap; }
+    .leaflet-tooltip.train-label { background: rgba(13,13,13,.92); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; font-size: 0.72rem; font-weight: 700; padding: 3px 8px; box-shadow: 0 2px 8px rgba(0,0,0,.45); white-space: nowrap; }
+    .leaflet-tooltip.train-label:before { display: none; }
+    .profile-stat { font-size: 0.78rem; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; }
     body { padding-bottom: 78px; }
     .card { scroll-margin-top: 76px; }
     .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; justify-content: space-around; background: rgba(13,13,13,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
@@ -533,6 +541,7 @@
       <span class="badge">TRILHOS E PARADAS</span>
     </div>
     <div class="map-body">
+      <div id="map-next-departures"></div>
       <div class="map-alert-chip" id="map-alert-chip"></div>
       <div id="map"></div>
       <div class="map-legend">
@@ -818,8 +827,16 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.6.1';
+const APP_VERSION = '2.7.0';
 const CHANGELOG = [
+  {
+    version: '2.7.0', date: '10/12/2026',
+    items: [
+      'Próximas partidas e cronômetro na aba do Mapa: cada linha mostra a próxima saída e em quantos minutos, atualizando junto com o Início.',
+      'O trem no mapa agora diz a próxima parada: uma etiqueta em cima do 🚃 mostra pra onde ele vai e em quantos minutos chega (ou onde ele está parado).',
+      'Perfil melhorado: total de reportes, quantos em cada linha, estação que mais reporta e desde quando — e os últimos reportes com o selo da linha.',
+    ]
+  },
   {
     version: '2.6.1', date: '10/12/2026',
     items: [
@@ -1136,6 +1153,7 @@ function initMap() {
   mapObj.on('click', () => { if (Date.now() - pressMenuOpenedAt < 800) return; closePressMenu(); });
   updateTrainMarker();
   renderNextDepartures();
+  renderMapNextDepartures();
 }
 
 function pointAlongPolyline(poly, frac) {
@@ -1173,7 +1191,7 @@ function updateOneTrainMarker(line) {
       if (c) {
         if (!marker._map) marker.addTo(mapObj);
         marker.setLatLng(c);
-
+        setTrainLabel(marker, '📍 ' + (STATION_FULL[cs.rep.station] || cs.rep.station));
       }
       return;
     } else {
@@ -1187,7 +1205,28 @@ function updateOneTrainMarker(line) {
   if (!marker._map) marker.addTo(mapObj);
   const frac = result.dir === 0 ? result.pct : 1 - result.pct;
   marker.setLatLng(pointAlongPolyline(poly, frac));
+  setTrainLabel(marker, trainLabelText(line, result));
 
+}
+
+// ── Etiqueta no trem do mapa: diz a próxima parada e em quantos minutos ──
+function trainLabelText(line, result) {
+  if (!result) return '';
+  if (result.state === 'moving') {
+    const nextIdx = result.curSt + 1;
+    if (nextIdx < result.stations.length) {
+      const eta = result.nextTime ? Math.max(0, toMin(result.nextTime) - effectiveNowMin(line)) : null;
+      return '→ ' + result.stations[nextIdx] + (eta === null ? '' : eta <= 0 ? ' · chegando' : ' · em ' + eta + ' min');
+    }
+    return '→ ' + result.stations[result.stations.length - 1] + ' · chegando';
+  }
+  const { first, tomorrow } = nextDeparturesForLine(line);
+  return 'Próx. saída ' + first.timeStr + (tomorrow ? ' (' + (isSunday() ? 'segunda' : 'amanhã') + ')' : '');
+}
+function setTrainLabel(marker, text) {
+  if (!text) return;
+  if (marker.getTooltip()) marker.setTooltipContent(text);
+  else marker.bindTooltip(text, { permanent: true, direction: 'top', offset: [0, -16], className: 'train-label' });
 }
 
 function updateTrainMarker() {
@@ -1635,6 +1674,22 @@ function renderNextDepartures() {
       + '</div>'
       + '<div class="next-dep-count">' + countHtml + '</div>'
       + '</div>';
+  }).join('');
+}
+
+// ── Próximas partidas compactas na aba do Mapa ──
+function renderMapNextDepartures() {
+  const el = document.getElementById('map-next-departures');
+  if (!el) return;
+  el.innerHTML = [['sul', 'Sul'], ['norte', 'Norte']].map(([line, label]) => {
+    const { first, tomorrow } = nextDeparturesForLine(line);
+    const inMin = tomorrow ? null : Math.max(0, first.start - effectiveNowMin(line));
+    const when = tomorrow ? ('primeira ' + (isSunday() ? 'segunda' : 'amanhã') + ' às ' + first.timeStr)
+      : inMin <= 0 ? 'saindo agora'
+      : 'em ' + inMin + ' min · ' + first.timeStr;
+    return '<div class="map-dep"><span class="next-dep-badge ' + line + '">' + label.toUpperCase() + '</span>'
+      + '<span class="map-dep-route">' + escapeHtml(first.origin) + ' → ' + escapeHtml(first.dest) + '</span>'
+      + '<span class="map-dep-when">' + when + '</span></div>';
   }).join('');
 }
 
@@ -2276,18 +2331,32 @@ async function openProfile(reporterId) {
   const verified = (typeof verifiedReporters !== 'undefined' && verifiedReporters) ? verifiedReporters.has(reporterId) : false;
   const name = (prof && prof.nickname) ? prof.nickname : (seq ? 'Usuário #' + String(seq).padStart(3, '0') : 'Colaborador');
   const bio = (prof && prof.bio) ? prof.bio : 'Colaborador do VLT NEWS — reporta onde o trem está pra ajudar todo mundo.';
-  let recent = [];
+  let all = [];
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?reporter_id=eq.${encodeURIComponent(reporterId)}&select=station,reported_at&order=reported_at.desc&limit=5`, { headers: SB });
-    if (r.ok) recent = await r.json();
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?reporter_id=eq.${encodeURIComponent(reporterId)}&select=station,line,reported_at&order=reported_at.desc&limit=200`, { headers: SB });
+    if (r.ok) all = await r.json();
   } catch (e) {}
+  const recent = all.slice(0, 5);
+  const sulCount = all.filter(x => x.line === 'sul').length;
+  const norteCount = all.filter(x => x.line === 'norte').length;
+  const stationCounts = {};
+  all.forEach(x => { if (x.station) stationCounts[x.station] = (stationCounts[x.station] || 0) + 1; });
+  const topStation = Object.keys(stationCounts).sort((a, b) => stationCounts[b] - stationCounts[a])[0] || null;
+  const since = all.length ? new Date(all[all.length - 1].reported_at).toLocaleDateString('pt-BR') : null;
+  const statsHtml = all.length ? '<div style="display:flex;gap:8px;padding:4px 16px 10px;flex-wrap:wrap">'
+    + '<span class="profile-stat"><b>' + all.length + '</b> reporte' + (all.length > 1 ? 's' : '') + '</span>'
+    + '<span class="profile-stat"><b>' + sulCount + '</b> Sul · <b>' + norteCount + '</b> Norte</span>'
+    + (topStation ? '<span class="profile-stat">📍 Mais reporta: <b>' + escapeHtml(STATION_FULL[topStation] || topStation) + '</b></span>' : '')
+    + (since ? '<span class="profile-stat">Desde ' + since + '</span>' : '')
+    + '</div>' : '';
   const rankIdx = topReporters.findIndex(t => t.reporter_id === reporterId);
-  const recentHtml = recent.length ? recent.map(x => '<div class="station-dep"><span>📍 ' + escapeHtml(STATION_FULL[x.station] || x.station) + '</span><span class="eta">' + timeAgo(x.reported_at) + '</span></div>').join('') : '<div class="station-dep"><span>Nenhum reporte recente</span></div>';
+  const recentHtml = recent.length ? recent.map(x => '<div class="station-dep"><span>' + (x.line ? '<span class="next-dep-badge ' + x.line + '" style="font-size:0.6rem;padding:2px 6px">' + (x.line === 'sul' ? 'SUL' : 'NORTE') + '</span> ' : '') + '📍 ' + escapeHtml(STATION_FULL[x.station] || x.station) + '</span><span class="eta">' + timeAgo(x.reported_at) + '</span></div>').join('') : '<div class="station-dep"><span>Nenhum reporte recente</span></div>';
   document.getElementById('train-sheet-content').innerHTML =
     '<div style="display:flex;gap:14px;align-items:center;padding:18px 16px 4px">' + avatarHtml(prof, seq, 64)
     + '<div><h3 style="margin:0;font-size:1.15rem">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge(17) + '</span>' : '') + '</h3>'
     + '<div style="font-size:0.8rem;color:var(--muted)">' + (seq ? 'Usuário #' + String(seq).padStart(3, '0') : '') + (rankIdx >= 0 ? ' · 🏆 ' + (rankIdx + 1) + 'º no ranking' : '') + '</div></div></div>'
     + '<div style="padding:10px 16px;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>'
+    + statsHtml
     + '<div class="station-sec">Últimos reportes</div>' + recentHtml
     + '<div class="station-actions">'
     + (isMine ? '<button onclick="openProfileEditor()">✏️ Editar meu perfil</button>' : '')
@@ -2796,7 +2865,7 @@ async function init() {
   setInterval(renderTracker, 60000);
   setInterval(loadStatus, 10000); // status operacional sempre atualizado
   setInterval(updateTrainMarker, 1000); // trem desliza suave no mapa, em vez de pular a cada minuto
-  setInterval(() => { renderNextDepartures(); refreshTrainDetail(); checkTrainAlerts(); }, 10000);
+  setInterval(() => { renderNextDepartures(); renderMapNextDepartures(); refreshTrainDetail(); checkTrainAlerts(); }, 10000);
   setInterval(loadComments,  120000);
   setInterval(loadTopReporters, 300000);
   setInterval(loadReporterProfiles, 300000);
