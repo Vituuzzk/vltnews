@@ -498,7 +498,7 @@
   </div>
 
   <!-- STATUS OPERACIONAL -->
-  <div class="card">
+  <div class="card" id="sec-status">
     <div class="card-header">
       <span class="material-symbols-outlined">traffic</span><h2>Status operacional</h2>
       <span class="badge">ADMIN</span>
@@ -545,7 +545,7 @@
 
   <!-- LINKS -->
   <!-- TOP COLABORADORES -->
-  <div class="card">
+  <div class="card" id="sec-ranking">
     <div class="card-header">
       <span class="material-symbols-outlined">emoji_events</span><h2>Top colaboradores</h2><span class="badge">COMUNIDADE</span>
     </div>
@@ -553,13 +553,13 @@
     <div class="card-footer">Quem mais reporta o trem ajuda todo mundo a saber onde ele está.<br /><button class="station-photo-btn" onclick="openMyProfile()" style="margin-top:10px"><span class="material-symbols-outlined" style="font-size:1rem;vertical-align:-3px">person</span> Meu perfil</button></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="sec-links">
     <div class="card-header"><span class="material-symbols-outlined">link</span><h2>Links</h2></div>
     <div class="links-body" id="links-body"></div>
   </div>
 
   <!-- MURAL -->
-  <div class="card">
+  <div class="card" id="sec-mural">
     <div class="card-header">
       <span class="material-symbols-outlined">campaign</span><h2>Mural de Avisos</h2>
       <span class="badge">SOME EM 24H</span>
@@ -615,11 +615,11 @@
 
 <!-- BARRA DE NAVEGAÇÃO -->
 <nav class="bottom-nav" id="bottom-nav">
-  <button data-target="sec-inicio" onclick="navTo('sec-inicio')" class="active"><span class="material-symbols-outlined">home</span>Início</button>
-  <button data-target="sec-rastreador" onclick="navTo('sec-rastreador')"><span class="material-symbols-outlined">directions_railway</span>Trem</button>
-  <button data-target="sec-mapa" onclick="navTo('sec-mapa')"><span class="material-symbols-outlined">map</span>Mapa</button>
-  <button data-target="sec-noticias" onclick="navTo('sec-noticias')"><span class="material-symbols-outlined">newspaper</span>Notícias</button>
-  <button data-target="sec-horarios" onclick="navTo('sec-horarios')"><span class="material-symbols-outlined">schedule</span>Horários</button>
+  <button data-tab="inicio" onclick="switchTab('inicio')" class="active"><span class="material-symbols-outlined">home</span>Início</button>
+  <button data-tab="trem" onclick="switchTab('trem')"><span class="material-symbols-outlined">directions_railway</span>Trem</button>
+  <button data-tab="mapa" onclick="switchTab('mapa')"><span class="material-symbols-outlined">map</span>Mapa</button>
+  <button data-tab="noticias" onclick="switchTab('noticias')"><span class="material-symbols-outlined">newspaper</span>Notícias</button>
+  <button data-tab="horarios" onclick="switchTab('horarios')"><span class="material-symbols-outlined">schedule</span>Horários</button>
 </nav>
 
 <!-- STATUS MODAL -->
@@ -818,8 +818,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.5.2';
+const APP_VERSION = '2.6.0';
 const CHANGELOG = [
+  {
+    version: '2.6.0', date: '10/12/2026',
+    items: [
+      'Abas de verdade: a barra agora troca de tela — Início (próximas partidas, status e links), Trem (rastreador), Mapa (mapa e ranking), Notícias (feed e mural) e Horários — cada coisa no seu lugar, sem rolagem infinita.',
+    ]
+  },
   {
     version: '2.5.2', date: '10/12/2026',
     items: [
@@ -1479,6 +1485,7 @@ async function openStationDetail(name) {
 }
 function showStationOnMap(name) {
   closeTrainDetail();
+  switchTab('mapa');
   const c = STATION_COORDS[name];
   if (c && mapObj) {
     mapObj.setView(c, 15);
@@ -2175,7 +2182,7 @@ function selectScheduleLine(line, el) {
   if (isSunday()) { const sb = document.getElementById('sunday-banner'); if (sb) sb.style.display = 'block'; }
   loadTopReporters();
   loadReporterProfiles();
-  initNavSpy();
+  switchTab('inicio'); // começa na aba Início
   setupRealtimePresence();
   setTimeout(() => { if (!realtimeOnline) setupRealtimePresence(); }, 3000);
   heartbeatOnline();
@@ -2362,22 +2369,34 @@ async function saveProfile() {
   }
 }
 
-// ── v2.5.0: barra de navegação inferior ──
-function navTo(id) {
-  const el = document.getElementById(id);
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  setActiveNav(id);
-}
-function setActiveNav(id) {
-  document.querySelectorAll('#bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.target === id));
-}
-function initNavSpy() {
-  const sections = ['sec-inicio', 'sec-rastreador', 'sec-mapa', 'sec-noticias', 'sec-horarios'];
-  if (!('IntersectionObserver' in window)) return;
-  const obs = new IntersectionObserver((entries) => {
-    entries.forEach(en => { if (en.isIntersecting) setActiveNav(en.target.id); });
-  }, { rootMargin: '-40% 0px -55% 0px' });
-  sections.forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
+// ── v2.6.0: abas de verdade — uma tela por seção ──
+const TABS = {
+  inicio: ['sec-inicio', 'sec-status', 'sec-links'],
+  trem: ['sec-rastreador'],
+  mapa: ['sec-mapa', 'sec-ranking'],
+  noticias: ['sec-noticias', 'sec-mural'],
+  horarios: ['sec-horarios'],
+};
+let currentTab = 'inicio';
+function switchTab(tab) {
+  if (!TABS[tab]) return;
+  currentTab = tab;
+  Object.values(TABS).flat().forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  TABS[tab].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = '';
+  });
+  const banner = document.getElementById('sunday-banner');
+  if (banner) banner.style.display = (tab === 'inicio' && isSunday()) ? 'block' : 'none';
+  document.querySelectorAll('#bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (tab === 'mapa') {
+    // o Leaflet perde o tamanho quando o mapa fica escondido; recalcula ao mostrar
+    setTimeout(() => { try { if (typeof mapObj !== 'undefined' && mapObj) mapObj.invalidateSize(); } catch (e) {} }, 60);
+  }
 }
 
 function notifyToast(msg) {
