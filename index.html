@@ -27,7 +27,8 @@
       --track:  #2a2a2a;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--dark); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+    body { background: var(--dark); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+    input, textarea { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 
     header {
       background: var(--panel);
@@ -238,19 +239,19 @@
     .expires-fill { height: 100%; background: var(--green); border-radius: 1px; }
     .empty-comments { text-align: center; padding: 24px; color: var(--muted); font-size: 0.85rem; }
 
-    /* ── LINHA DO TEMPO ── */
+    /* ── LINHA DO TEMPO (feed de jornal) ── */
     .timeline-body { padding: 16px; }
-    .timeline-list { position: relative; padding-left: 24px; }
-    .timeline-list::before { content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
-    .timeline-item { position: relative; padding-bottom: 18px; }
-    .timeline-item:last-child { padding-bottom: 2px; }
-    .timeline-dot { position: absolute; left: -24px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--green); border: 2px solid var(--dark); box-shadow: 0 0 0 2px var(--green); }
-    .timeline-dot.amber { background: var(--amber); box-shadow: 0 0 0 2px var(--amber); }
-    .timeline-dot.red { background: var(--red); box-shadow: 0 0 0 2px var(--red); }
-    .timeline-date { font-size: 0.68rem; color: var(--muted); font-family: 'Roboto Mono', monospace; }
-    .timeline-tag { font-size: 0.6rem; font-weight: 700; background: rgba(26,122,60,.15); color: var(--green2); padding: 1px 6px; border-radius: 4px; margin-left: 6px; text-transform: uppercase; letter-spacing: .5px; }
-    .timeline-title { font-size: 0.88rem; font-weight: 700; margin: 3px 0; line-height: 1.35; }
-    .timeline-text { font-size: 0.82rem; color: var(--text); line-height: 1.5; opacity: .9; }
+    .timeline-list { display: flex; flex-direction: column; gap: 14px; }
+    .news-card { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
+    .news-img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: #1a1a1a; }
+    .news-body { padding: 14px 16px 16px; }
+    .news-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+    .news-tag { font-size: 0.62rem; font-weight: 700; background: rgba(26,122,60,.16); color: var(--green2); padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .6px; }
+    .news-tag.amber { background: rgba(245,200,66,.16); color: #f5c842; }
+    .news-tag.red { background: rgba(224,60,60,.16); color: #ff6b6b; }
+    .news-date { font-size: 0.72rem; color: var(--muted); font-family: 'Roboto Mono', monospace; }
+    .news-title { font-size: 1.02rem; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+    .news-text { font-size: 0.87rem; color: var(--text); line-height: 1.55; opacity: .92; }
     .empty-timeline { text-align: center; padding: 24px; color: var(--muted); font-size: 0.85rem; }
 
     /* ── PRÓXIMAS PARTIDAS ── */
@@ -793,8 +794,15 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '2.3.0';
 const CHANGELOG = [
+  {
+    version: '2.3.0', date: '10/12/2026',
+    items: [
+      'Linha do Tempo agora é um feed de jornal: cada notícia vira um cartão com foto, tag, título e texto.',
+      'Não dá mais pra selecionar/copiar as palavras do site sem querer — os cliques não são mais atrapalhados pela seleção de texto.',
+    ]
+  },
   {
     version: '2.2.1', date: '10/12/2026',
     items: [
@@ -921,10 +929,12 @@ function renderChangelog() {
 function openChangelogModal()  { renderChangelog(); document.getElementById('changelog-modal').classList.add('open'); }
 function closeChangelogModal() { document.getElementById('changelog-modal').classList.remove('open'); }
 
-// ── Linha do Tempo: notícias do VLT de Sobral ──
+// ── Linha do Tempo: notícias do VLT de Sobral (feed estilo jornal) ──
 // Para adicionar uma notícia, insira um item no início da lista (mais recente primeiro).
 // Campos: date (dd/mm/aaaa), tag (ex: Novidade, Horários, Aviso, Obras), title, text,
-// dot (opcional: 'amber' ou 'red'; padrão verde).
+// dot (opcional: 'amber' ou 'red'; padrão verde), image (opcional: URL da foto da notícia;
+// sem image, usa a foto padrão do VLT de Sobral).
+const NEWS_DEFAULT_IMAGE = 'https://upload.wikimedia.org/wikipedia/commons/9/99/VLT_de_Sobral_junto_%C3%A0s_casas.webp';
 const TIMELINE_NEWS = [
   { date: '10/12/2026', tag: 'Aviso', title: 'Domingo: sem operação regular', dot: 'amber',
     text: 'O VLT de Sobral normalmente não opera aos domingos. Em datas especiais (Enem, eleições) há operação com horários diferentes, anunciada no mural de avisos.' },
@@ -941,14 +951,19 @@ function renderTimeline() {
     list.innerHTML = '<div class="empty-timeline">Nenhuma notícia ainda.</div>';
     return;
   }
-  list.innerHTML = TIMELINE_NEWS.map(item => `
-    <div class="timeline-item">
-      <div class="timeline-dot${item.dot ? ' ' + escapeHtml(item.dot) : ''}"></div>
-      <span class="timeline-date">${escapeHtml(item.date)}</span><span class="timeline-tag">${escapeHtml(item.tag || 'Notícia')}</span>
-      <div class="timeline-title">${escapeHtml(item.title)}</div>
-      <div class="timeline-text">${escapeHtml(item.text)}</div>
-    </div>
-  `).join('');
+  list.innerHTML = TIMELINE_NEWS.map(item => {
+    const img = item.image || NEWS_DEFAULT_IMAGE;
+    const tagClass = item.dot === 'amber' ? ' amber' : item.dot === 'red' ? ' red' : '';
+    return `
+    <article class="news-card">
+      <img class="news-img" src="${escapeHtml(img)}" alt="" loading="lazy" onerror="this.style.display='none'" />
+      <div class="news-body">
+        <div class="news-meta"><span class="news-tag${tagClass}">${escapeHtml(item.tag || 'Notícia')}</span><span class="news-date">${escapeHtml(item.date)}</span></div>
+        <div class="news-title">${escapeHtml(item.title)}</div>
+        <div class="news-text">${escapeHtml(item.text)}</div>
+      </div>
+    </article>`;
+  }).join('');
 }
 
 
