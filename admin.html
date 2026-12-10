@@ -619,7 +619,8 @@ async function loadReporterProfilesAdmin() {
 async function deleteReporterProfile(reporterId) {
   if (!reporterId || !confirm('Apagar o perfil público deste colaborador?')) return;
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/reporter_profiles?reporter_id=eq.${encodeURIComponent(reporterId)}`, { method: 'DELETE', headers: SB });
+    const del = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_delete_profile`, { method: 'POST', headers: SB, body: JSON.stringify({ p_reporter_id: reporterId, p_password: ADMIN_PASSWORD }) });
+    if (!del.ok || (await del.json()) !== true) throw new Error('delete');
     delete reporterProfilesAdmin[reporterId];
     showToast('Perfil apagado.');
     await loadCommunityReportsList();
