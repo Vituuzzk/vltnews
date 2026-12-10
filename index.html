@@ -1035,8 +1035,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.10.6';
+const APP_VERSION = '2.10.7';
 const CHANGELOG = [
+  {
+    version: '2.10.7', date: '10/12/2026',
+    items: [
+      'Cada um agora tem sua linha do tempo no perfil: posta uma nota que some em 24h, tipo status.',
+    ]
+  },
   {
     version: '2.10.6', date: '10/12/2026',
     items: [
@@ -2709,6 +2715,14 @@ async function openProfile(reporterId) {
     if (sr.ok) mySuggestions = await sr.json();
   } catch (e) {}
   const suggHtml = mySuggestions.length ? mySuggestions.map(sg => '<div class="station-dep"><span>💡 ' + escapeHtml(sg.text) + '</span><span class="eta">' + timeAgo(sg.created_at) + (isMine ? ' <button class="report-del" title="Apagar sugestão" onclick="deleteSuggestion(' + sg.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '';
+  // notas de status — somem em 24h
+  let userNotes = [];
+  try {
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const nr = await fetch(`${SUPABASE_URL}/rest/v1/user_notes?user_id=eq.${encodeURIComponent(reporterId)}&created_at=gt.${encodeURIComponent(since)}&select=id,text,created_at&order=created_at.desc&limit=10`, { headers: SB });
+    if (nr.ok) userNotes = await nr.json();
+  } catch (e) {}
+  const notesHtml = userNotes.length ? '<div class="station-sec">Status</div>' + userNotes.map(n => '<div class="station-dep"><span>💬 ' + escapeHtml(n.text) + '</span><span class="eta">' + noteTimeLeft(n.created_at) + '</span></div>').join('') : '';
   const statsHtml = all.length ? '<div style="display:flex;gap:8px;padding:4px 16px 10px;flex-wrap:wrap">'
     + '<span class="profile-stat"><b>' + all.length + '</b> reporte' + (all.length > 1 ? 's' : '') + '</span>'
     + '<span class="profile-stat">👀 <b>' + viewCount + '</b> visita' + (viewCount === 1 ? '' : 's') + '</span>'
@@ -2724,6 +2738,7 @@ async function openProfile(reporterId) {
     + '<div style="font-size:0.8rem;color:var(--muted)">' + ((prof && prof.username) ? '@' + escapeHtml(prof.username) + ' · ' : '') + (seq ? 'Usuário #' + String(seq).padStart(3, '0') : '') + (rankIdx >= 0 ? ' · 🏆 ' + (rankIdx + 1) + 'º no ranking' : '') + '</div></div></div>'
     + '<div style="padding:10px 16px;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>'
     + statsHtml
+    + notesHtml
     + '<div class="station-sec">Últimos reportes</div>' + recentHtml
     + (mySuggestions.length ? '<div class="station-sec">Sugestões enviadas</div>' + suggHtml : '')
     + '<div class="station-actions">'
@@ -2772,6 +2787,15 @@ async function renderMyProfileTab() {
       if (sr.ok) mySuggestions = await sr.json();
     } catch (e) {}
     const suggHtml = mySuggestions.length ? mySuggestions.map(sg => '<div class="station-dep"><span>💡 ' + escapeHtml(sg.text) + '</span><span class="eta">' + timeAgo(sg.created_at) + (canDel ? ' <button class="report-del" title="Apagar sugestão" onclick="deleteSuggestion(' + sg.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '';
+    let myNotes = [];
+    try {
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const nr = await fetch(`${SUPABASE_URL}/rest/v1/user_notes?user_id=eq.${encodeURIComponent(myId)}&created_at=gt.${encodeURIComponent(since)}&select=id,text,created_at&order=created_at.desc&limit=10`, { headers: SB });
+      if (nr.ok) myNotes = await nr.json();
+    } catch (e) {}
+    const notesHtml = '<div class="station-sec">Status — some em 24h</div>'
+      + '<div class="news-comment-form"><input class="news-comment-input" id="my-note-input" placeholder="Posta uma nota... ex: VLT lotado hoje" maxlength="140" onkeydown="if(event.keyCode===13)postUserNote()"><button class="comment-send" onclick="postUserNote()">Postar</button></div>'
+      + (myNotes.length ? myNotes.map(n => '<div class="station-dep"><span>💬 ' + escapeHtml(n.text) + '</span><span class="eta">' + noteTimeLeft(n.created_at) + (canDel ? ' <button class="report-del" title="Apagar nota" onclick="deleteUserNote(' + n.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '<div class="station-dep"><span>Nenhuma nota ativa. Posta a primeira!</span></div>');
     const statsHtml = all.length ? '<div style="display:flex;gap:8px;padding:4px 0 10px;flex-wrap:wrap">'
       + '<span class="profile-stat"><b>' + all.length + '</b> reporte' + (all.length > 1 ? 's' : '') + '</span>'
       + '<span class="profile-stat">👀 <b>' + viewCount + '</b> visita' + (viewCount === 1 ? '' : 's') + '</span>'
@@ -2787,10 +2811,60 @@ async function renderMyProfileTab() {
       + '<div style="font-size:0.8rem;color:var(--muted)">' + ((prof && prof.username) ? '@' + escapeHtml(prof.username) + ' · ' : '') + (seq ? 'Usuário #' + String(seq).padStart(3, '0') : '') + (rankIdx >= 0 ? ' · 🏆 ' + (rankIdx + 1) + 'º no ranking' : '') + '</div></div></div>'
       + '<div style="padding:10px 0;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>'
       + statsHtml
+      + notesHtml
       + '<div class="station-sec">Últimos reportes</div>' + recentHtml
       + (mySuggestions.length ? '<div class="station-sec">Sugestões enviadas</div>' + suggHtml : '')
       + '<div class="station-actions">' + (currentUser ? '<button onclick="openProfileEditor()">✏️ Editar meu perfil</button>' : '<button onclick="document.getElementById(\'sec-conta\').scrollIntoView({behavior:\'smooth\'})">Cria tua conta pra editar o perfil</button>') + '</div>';
   } catch (e) { box.innerHTML = '<div class="empty-comments">Não consegui carregar teu perfil.</div>'; }
+}
+
+// ── Notas de status: linha do tempo pessoal, somem em 24h ──
+let activeNotes = {}; // user_id -> [notas ativas]
+function noteTimeLeft(createdAt) {
+  const left = 24 * 3600 * 1000 - (Date.now() - new Date(createdAt).getTime());
+  if (left <= 0) return 'expirada';
+  const h = Math.floor(left / 3600000);
+  const m = Math.floor((left % 3600000) / 60000);
+  return h > 0 ? ('some em ' + h + 'h' + (m ? ' ' + m + 'min' : '')) : ('some em ' + Math.max(1, m) + 'min');
+}
+async function loadActiveNotes() {
+  try {
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/user_notes?created_at=gt.${encodeURIComponent(since)}&select=id,user_id,user_seq,text,created_at&order=created_at.desc&limit=200`, { headers: SB });
+    if (!r.ok) return;
+    const data = await r.json();
+    activeNotes = {};
+    (data || []).forEach(n => { (activeNotes[n.user_id] = activeNotes[n.user_id] || []).push(n); });
+  } catch (e) {}
+  renderTopReporters();
+}
+async function postUserNote() {
+  const input = document.getElementById('my-note-input');
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+  const myId = myReporterId() || getOrCreateReporterId();
+  let mySeq = null;
+  try { const v = localStorage.getItem('vlt_reporter_seq'); mySeq = v ? parseInt(v, 10) : null; } catch (e) {}
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/user_notes`, { method: 'POST', headers: SB, body: JSON.stringify({ user_id: myId, user_seq: mySeq, text }) });
+    if (!r.ok) { notifyToast('Não consegui postar. Tenta de novo.'); return; }
+    input.value = '';
+    notifyToast('Nota postada — some em 24h.');
+    renderMyProfileTab();
+    loadActiveNotes();
+  } catch (e) { notifyToast('Não consegui postar. Tenta de novo.'); }
+}
+async function deleteUserNote(id) {
+  if (!id) return;
+  if (!currentUser) { notifyToast('Entra na tua conta pra apagar.'); switchTab('perfil'); return; }
+  if (!confirm('Apagar esta nota?')) return;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/user_notes?id=eq.${id}`, { method: 'DELETE', headers: await authHeaders() });
+    if (!r.ok) { notifyToast('Não consegui apagar. Tenta de novo.'); return; }
+    renderMyProfileTab();
+    loadActiveNotes();
+  } catch (e) { notifyToast('Não consegui apagar. Tenta de novo.'); }
 }
 
 async function deleteMyReport(id) {
@@ -3098,7 +3172,7 @@ function renderTopReporters() {
     const ring = i < 3 ? ' style="border:2px solid ' + ringColors[i] + ';border-radius:50%;padding:1px"' : '';
     return '<div class="op-row" onclick="openProfile(\'' + (t.reporter_id || '').replace(/\'/g, "\\'") + '\')" style="cursor:pointer"><div class="op-badge" style="background:#2a2a2a;color:#fff">' + medal + '</div>'
       + '<div class="rank-avatar"' + ring + '>' + avatarHtml(prof, t.seq, 34) + '</div>'
-      + '<div class="op-info"><div class="op-line">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge() + '</span>' : '') + '</div><div class="op-route">' + (views ? '👀 ' + views + ' visita' + (views > 1 ? 's' : '') + ' · ' : '') + 'tocar para ver o perfil</div></div>'
+      + '<div class="op-info"><div class="op-line">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge() + '</span>' : '') + '</div><div class="op-route">' + ((activeNotes[t.reporter_id] && activeNotes[t.reporter_id].length) ? '💬 com status · ' : '') + (views ? '👀 ' + views + ' visita' + (views > 1 ? 's' : '') + ' · ' : '') + 'tocar para ver o perfil</div></div>'
       + '<div class="op-status">' + t.n + ' reporte' + (t.n > 1 ? 's' : '') + '</div></div>';
   }).join('');
 }
@@ -3404,6 +3478,7 @@ async function init() {
     if (client) { client.auth.onAuthStateChange((_e, session) => { currentUser = (session && session.user) || null; renderAccountCard(); }); authListenerOn = true; }
   }
   loadNewsInteractions();
+  loadActiveNotes();
   initMap();
   await Promise.all([loadStatus(), loadComments(), loadLinks(), loadDelays(), loadCommunityReports(), loadVerifiedReporters()]);
   renderTracker();
