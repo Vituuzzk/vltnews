@@ -348,6 +348,12 @@
     .install-btn { background: var(--green); color: #fff; border: none; border-radius: 999px; padding: 7px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer; margin-left: 8px; white-space: nowrap; }
     .top-empty { padding: 14px 16px; font-size: 0.86rem; color: var(--muted); }
     .rank-avatar { flex-shrink: 0; display: flex; align-items: center; }
+    body { padding-bottom: 78px; }
+    .card { scroll-margin-top: 76px; }
+    .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; justify-content: space-around; background: rgba(13,13,13,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+    .bottom-nav button { flex: 1; background: none; border: none; color: var(--muted); font-size: 0.68rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; cursor: pointer; }
+    .bottom-nav button span { font-size: 1.25rem; line-height: 1; }
+    .bottom-nav button.active { color: var(--green2); }
     .station-photo-btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
     .op-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
     .op-row:last-child { border-bottom: none; }
@@ -478,7 +484,7 @@
   <div class="sunday-banner" id="sunday-banner">📅 <b>Hoje é domingo</b> — o VLT de Sobral normalmente não opera aos domingos. Em datas especiais (Enem, eleições) há operação com horários diferentes, anunciada no mural de avisos.</div>
 
   <!-- PRÓXIMAS PARTIDAS -->
-  <div class="card">
+  <div class="card" id="sec-inicio">
     <div class="card-header">
       <span>⏱️</span><h2>Próximas partidas</h2>
       <span class="badge">GRADE OFICIAL</span>
@@ -496,7 +502,7 @@
   </div>
 
   <!-- TRACKER -->
-  <div class="card">
+  <div class="card" id="sec-rastreador">
     <div class="card-header">
       <span>🚃</span>
       <h2>Rastreador</h2>
@@ -516,7 +522,7 @@
   </div>
 
   <!-- MAPA -->
-  <div class="card">
+  <div class="card" id="sec-mapa">
     <div class="card-header">
       <span>🗺️</span><h2>Mapa</h2>
       <span class="badge">TRILHOS E PARADAS</span>
@@ -565,7 +571,7 @@
   </div>
 
   <!-- LINHA DO TEMPO -->
-  <div class="card">
+  <div class="card" id="sec-noticias">
     <div class="card-header">
       <span>📰</span><h2>Linha do Tempo</h2>
       <span class="badge">NOTÍCIAS DO VLT</span>
@@ -578,7 +584,7 @@
   </div>
 
   <!-- HORÁRIOS -->
-  <div class="card">
+  <div class="card" id="sec-horarios">
     <div class="card-header"><span>🕐</span><h2>Horários</h2></div>
     <div class="schedule-body">
       <div class="schedule-line-tabs">
@@ -601,6 +607,15 @@
 </main>
 
 <footer>VLT NEWS · Sobral, CE · <a href="https://archive.org/details/horarios-sobral-250402-164722" target="_blank" rel="noopener" style="color:var(--green2);text-decoration:none">Grade oficial Metrofor</a><br><span style="margin-top:4px;display:block">Site desenvolvido por <strong style="color:var(--text)">VR Web Solutions</strong></span><span style="margin-top:8px;display:block">v<span id="app-version"></span> · <a href="#" onclick="openChangelogModal();return false;" style="color:var(--green2);text-decoration:none">Ver novidades</a></span></footer>
+
+<!-- BARRA DE NAVEGAÇÃO -->
+<nav class="bottom-nav" id="bottom-nav">
+  <button data-target="sec-inicio" onclick="navTo('sec-inicio')" class="active"><span>🏠</span>Início</button>
+  <button data-target="sec-rastreador" onclick="navTo('sec-rastreador')"><span>🚃</span>Trem</button>
+  <button data-target="sec-mapa" onclick="navTo('sec-mapa')"><span>🗺️</span>Mapa</button>
+  <button data-target="sec-noticias" onclick="navTo('sec-noticias')"><span>📰</span>Notícias</button>
+  <button data-target="sec-horarios" onclick="navTo('sec-horarios')"><span>🕐</span>Horários</button>
+</nav>
 
 <!-- STATUS MODAL -->
 <div class="modal-overlay" id="status-modal">
@@ -798,8 +813,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.4.2';
+const APP_VERSION = '2.5.0';
 const CHANGELOG = [
+  {
+    version: '2.5.0', date: '10/12/2026',
+    items: [
+      'Barra de navegação embaixo, estilo app: Início, Trem, Mapa, Notícias e Horários — toca e rola direto pra seção, e o botão acende conforme você rola a página.',
+    ]
+  },
   {
     version: '2.4.2', date: '10/12/2026',
     items: [
@@ -2137,6 +2158,7 @@ function selectScheduleLine(line, el) {
   if (isSunday()) { const sb = document.getElementById('sunday-banner'); if (sb) sb.style.display = 'block'; }
   loadTopReporters();
   loadReporterProfiles();
+  initNavSpy();
   setupRealtimePresence();
   setTimeout(() => { if (!realtimeOnline) setupRealtimePresence(); }, 3000);
   heartbeatOnline();
@@ -2321,6 +2343,24 @@ async function saveProfile() {
   } catch (e) {
     notifyToast('Não foi possível salvar o perfil. Tente novamente.');
   }
+}
+
+// ── v2.5.0: barra de navegação inferior ──
+function navTo(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setActiveNav(id);
+}
+function setActiveNav(id) {
+  document.querySelectorAll('#bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.target === id));
+}
+function initNavSpy() {
+  const sections = ['sec-inicio', 'sec-rastreador', 'sec-mapa', 'sec-noticias', 'sec-horarios'];
+  if (!('IntersectionObserver' in window)) return;
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(en => { if (en.isIntersecting) setActiveNav(en.target.id); });
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  sections.forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
 }
 
 function notifyToast(msg) {
