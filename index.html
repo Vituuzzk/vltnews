@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VLT NEWS – Sobral</title>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --green:  #1a7a3c;
@@ -246,6 +247,23 @@
     .timeline-text { font-size: 0.82rem; color: var(--text); line-height: 1.5; opacity: .9; }
     .empty-timeline { text-align: center; padding: 24px; color: var(--muted); font-size: 0.85rem; }
 
+    /* ── MAPA ── */
+    .map-body { padding: 16px; }
+    #map { height: 380px; border-radius: 10px; border: 1px solid var(--border); z-index: 1; }
+    .leaflet-tile-pane { filter: brightness(.88) saturate(.9); }
+    .leaflet-container { font-family: 'Inter', sans-serif; background: var(--panel); }
+    .leaflet-popup-content-wrapper { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px; }
+    .leaflet-popup-tip { background: var(--card); }
+    .leaflet-popup-content { font-size: 0.82rem; margin: 10px 12px; line-height: 1.45; }
+    .leaflet-popup-content b { color: var(--green2); }
+    .leaflet-bar a { background: var(--card); color: var(--text); border-bottom: 1px solid var(--border); }
+    .leaflet-control-attribution { background: rgba(20,20,20,.8); color: var(--muted); font-size: 0.6rem; }
+    .leaflet-control-attribution a { color: var(--green2); }
+    .map-legend { display: flex; gap: 14px; margin-top: 10px; font-size: 0.72rem; color: var(--muted); flex-wrap: wrap; align-items: center; }
+    .map-legend span { display: flex; align-items: center; gap: 5px; }
+    .legend-line { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+    .train-marker { background: transparent; border: none; font-size: 22px; text-align: center; line-height: 28px; }
+
     /* ── HORÁRIOS ── */
     .schedule-body { padding: 16px; }
     .schedule-line-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
@@ -343,6 +361,22 @@
     </div>
   </div>
 
+  <!-- MAPA -->
+  <div class="card">
+    <div class="card-header">
+      <span>🗺️</span><h2>Mapa</h2>
+      <span class="badge">TRILHOS E PARADAS</span>
+    </div>
+    <div class="map-body">
+      <div id="map"></div>
+      <div class="map-legend">
+        <span><i class="legend-line" style="background:#23a455"></i> Linha Sul</span>
+        <span><i class="legend-line" style="background:#2b7de9"></i> Linha Norte</span>
+        <span>🚃 posição do VLT (simulada pela grade)</span>
+      </div>
+    </div>
+  </div>
+
   <!-- LINKS -->
   <div class="card">
     <div class="card-header"><span>🔗</span><h2>Links</h2></div>
@@ -436,6 +470,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const SUPABASE_URL  = 'https://fvuzlemkhpfoxjkjcnih.supabase.co';
 const SUPABASE_KEY  = 'sb_publishable_hv_CGrOu6sRCyAveyzN6TA_ckEZRuCm';
@@ -583,8 +618,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const CHANGELOG = [
+  {
+    version: '1.6.0', date: '10/12/2026',
+    items: [
+      'Novo Mapa com o trilho real do VLT de Sobral e as 12 paradas, com a posição do VLT andando no trilho.',
+    ]
+  },
   {
     version: '1.5.0', date: '10/12/2026',
     items: [
@@ -671,6 +712,114 @@ function renderTimeline() {
       <div class="timeline-text">${escapeHtml(item.text)}</div>
     </div>
   `).join('');
+}
+
+
+// ── Mapa: trilhos e paradas (coordenadas reais, © OpenStreetMap contributors) ──
+const STATION_COORDS = {
+  'COHAB II': [-3.69866, -40.33254],
+  'Dom Expedito': [-3.69172, -40.34130],
+  'Blvd Duarte': [-3.68542, -40.34319],
+  'C. dos Velhos': [-3.68248, -40.35415],
+  'Dom José': [-3.68914, -40.35851],
+  'Sumaré': [-3.69812, -40.36280],
+  'COHAB III': [-3.66660, -40.37420],
+  'J. Euclides': [-3.67431, -40.36831],
+  'Junco': [-3.67983, -40.36317],
+  'A. Brasília': [-3.67762, -40.34744],
+  'Grendene': [-3.67198, -40.34307],
+  'N. Recanto': [-3.66274, -40.34125],
+};
+const STATION_FULL = {
+  'Blvd Duarte': 'Boulevard do Arco',
+  'C. dos Velhos': 'Campo dos Velhos',
+  'A. Brasília': 'Alto da Brasília',
+  'J. Euclides': 'José Euclides',
+  'N. Recanto': 'Novo Recanto',
+};
+const TRACK_SUL = [[-3.69866,-40.33254],[-3.69850,-40.33295],[-3.69835,-40.33333],[-3.69786,-40.33467],[-3.69765,-40.33512],[-3.69740,-40.33557],[-3.69710,-40.33602],[-3.69659,-40.33669],[-3.69422,-40.33988],[-3.69381,-40.34042],[-3.69345,-40.34079],[-3.69333,-40.34088],[-3.69318,-40.34096],[-3.69310,-40.34100],[-3.69299,-40.34103],[-3.69261,-40.34113],[-3.69246,-40.34117],[-3.69223,-40.34121],[-3.69212,-40.34123],[-3.69172,-40.34130],[-3.69119,-40.34140],[-3.68692,-40.34231],[-3.68670,-40.34239],[-3.68653,-40.34248],[-3.68635,-40.34258],[-3.68624,-40.34265],[-3.68607,-40.34274],[-3.68594,-40.34282],[-3.68573,-40.34296],[-3.68556,-40.34307],[-3.68542,-40.34319],[-3.68529,-40.34330],[-3.68510,-40.34347],[-3.68506,-40.34351],[-3.68493,-40.34365],[-3.68483,-40.34375],[-3.68470,-40.34390],[-3.68450,-40.34417],[-3.68428,-40.34448],[-3.68403,-40.34493],[-3.68344,-40.34614],[-3.68315,-40.34675],[-3.68291,-40.34725],[-3.68241,-40.34833],[-3.68234,-40.34853],[-3.68226,-40.34881],[-3.68222,-40.34912],[-3.68224,-40.34958],[-3.68227,-40.35022],[-3.68230,-40.35070],[-3.68232,-40.35095],[-3.68233,-40.35117],[-3.68239,-40.35235],[-3.68244,-40.35322],[-3.68245,-40.35347],[-3.68245,-40.35360],[-3.68246,-40.35370],[-3.68247,-40.35384],[-3.68248,-40.35415],[-3.68250,-40.35440],[-3.68252,-40.35479],[-3.68252,-40.35479],[-3.68253,-40.35489],[-3.68256,-40.35550],[-3.68258,-40.35565],[-3.68260,-40.35581],[-3.68264,-40.35596],[-3.68268,-40.35610],[-3.68274,-40.35624],[-3.68282,-40.35639],[-3.68292,-40.35654],[-3.68302,-40.35668],[-3.68312,-40.35679],[-3.68326,-40.35691],[-3.68337,-40.35700],[-3.68355,-40.35710],[-3.68375,-40.35721],[-3.68395,-40.35728],[-3.68417,-40.35733],[-3.68440,-40.35736],[-3.68465,-40.35735],[-3.68490,-40.35733],[-3.68519,-40.35729],[-3.68549,-40.35726],[-3.68587,-40.35725],[-3.68613,-40.35726],[-3.68629,-40.35728],[-3.68662,-40.35734],[-3.68683,-40.35738],[-3.68703,-40.35745],[-3.68726,-40.35754],[-3.68745,-40.35764],[-3.68762,-40.35774],[-3.68781,-40.35785],[-3.68914,-40.35851],[-3.69014,-40.35900],[-3.69097,-40.35938],[-3.69112,-40.35946],[-3.69146,-40.35962],[-3.69158,-40.35967],[-3.69170,-40.35972],[-3.69204,-40.35984],[-3.69605,-40.36217],[-3.69629,-40.36232],[-3.69665,-40.36248],[-3.69687,-40.36254],[-3.69709,-40.36261],[-3.69772,-40.36273],[-3.69812,-40.36280],[-3.69837,-40.36284]];
+const TRACK_NORTE = [[-3.66660,-40.37420],[-3.66673,-40.37404],[-3.66683,-40.37390],[-3.66696,-40.37376],[-3.66709,-40.37364],[-3.66722,-40.37355],[-3.66737,-40.37347],[-3.66750,-40.37341],[-3.66765,-40.37334],[-3.66782,-40.37330],[-3.66798,-40.37327],[-3.66817,-40.37324],[-3.66847,-40.37322],[-3.66882,-40.37321],[-3.66919,-40.37320],[-3.66937,-40.37319],[-3.66956,-40.37315],[-3.66976,-40.37307],[-3.66994,-40.37297],[-3.67011,-40.37284],[-3.67026,-40.37267],[-3.67042,-40.37244],[-3.67057,-40.37221],[-3.67071,-40.37198],[-3.67085,-40.37172],[-3.67094,-40.37150],[-3.67099,-40.37136],[-3.67108,-40.37111],[-3.67121,-40.37067],[-3.67131,-40.37038],[-3.67148,-40.37010],[-3.67161,-40.36992],[-3.67177,-40.36977],[-3.67199,-40.36960],[-3.67218,-40.36948],[-3.67250,-40.36931],[-3.67287,-40.36909],[-3.67305,-40.36899],[-3.67359,-40.36869],[-3.67372,-40.36863],[-3.67416,-40.36839],[-3.67419,-40.36837],[-3.67431,-40.36831],[-3.67463,-40.36814],[-3.67472,-40.36808],[-3.67480,-40.36802],[-3.67508,-40.36778],[-3.67580,-40.36707],[-3.67650,-40.36640],[-3.67719,-40.36576],[-3.67781,-40.36516],[-3.67858,-40.36442],[-3.67947,-40.36358],[-3.67959,-40.36346],[-3.67983,-40.36317],[-3.68004,-40.36288],[-3.68049,-40.36215],[-3.68067,-40.36186],[-3.68082,-40.36157],[-3.68091,-40.36141],[-3.68095,-40.36134],[-3.68104,-40.36123],[-3.68117,-40.36109],[-3.68153,-40.36076],[-3.68160,-40.36069],[-3.68167,-40.36060],[-3.68172,-40.36053],[-3.68182,-40.36039],[-3.68309,-40.35837],[-3.68342,-40.35785],[-3.68346,-40.35777],[-3.68349,-40.35768],[-3.68349,-40.35759],[-3.68349,-40.35749],[-3.68348,-40.35739],[-3.68345,-40.35729],[-3.68342,-40.35722],[-3.68337,-40.35714],[-3.68329,-40.35703],[-3.68320,-40.35693],[-3.68309,-40.35681],[-3.68298,-40.35670],[-3.68287,-40.35656],[-3.68278,-40.35641],[-3.68270,-40.35625],[-3.68264,-40.35612],[-3.68260,-40.35600],[-3.68256,-40.35584],[-3.68254,-40.35567],[-3.68252,-40.35547],[-3.68251,-40.35534],[-3.68249,-40.35496],[-3.68248,-40.35487],[-3.68243,-40.35461],[-3.68242,-40.35453],[-3.68240,-40.35418],[-3.68239,-40.35398],[-3.68239,-40.35393],[-3.68240,-40.35386],[-3.68240,-40.35375],[-3.68241,-40.35364],[-3.68242,-40.35356],[-3.68241,-40.35345],[-3.68240,-40.35328],[-3.68239,-40.35298],[-3.68236,-40.35246],[-3.68232,-40.35179],[-3.68230,-40.35149],[-3.68229,-40.35135],[-3.68227,-40.35114],[-3.68224,-40.35099],[-3.68220,-40.35085],[-3.68215,-40.35074],[-3.68206,-40.35057],[-3.68196,-40.35039],[-3.68184,-40.35022],[-3.68172,-40.35009],[-3.68162,-40.34999],[-3.68130,-40.34977],[-3.68063,-40.34940],[-3.68009,-40.34909],[-3.67967,-40.34886],[-3.67875,-40.34828],[-3.67846,-40.34803],[-3.67821,-40.34780],[-3.67777,-40.34753],[-3.67762,-40.34744],[-3.67741,-40.34732],[-3.67672,-40.34688],[-3.67624,-40.34661],[-3.67610,-40.34653],[-3.67565,-40.34631],[-3.67557,-40.34626],[-3.67548,-40.34620],[-3.67539,-40.34612],[-3.67531,-40.34601],[-3.67505,-40.34560],[-3.67488,-40.34531],[-3.67475,-40.34511],[-3.67468,-40.34501],[-3.67461,-40.34493],[-3.67454,-40.34486],[-3.67446,-40.34479],[-3.67428,-40.34464],[-3.67424,-40.34461],[-3.67421,-40.34459],[-3.67364,-40.34415],[-3.67267,-40.34343],[-3.67261,-40.34339],[-3.67254,-40.34336],[-3.67244,-40.34332],[-3.67236,-40.34329],[-3.67228,-40.34326],[-3.67220,-40.34322],[-3.67213,-40.34317],[-3.67198,-40.34307],[-3.67182,-40.34296],[-3.67174,-40.34289],[-3.67166,-40.34281],[-3.67159,-40.34273],[-3.67150,-40.34265],[-3.67143,-40.34259],[-3.67133,-40.34252],[-3.67050,-40.34199],[-3.67041,-40.34196],[-3.67034,-40.34194],[-3.67028,-40.34194],[-3.67025,-40.34194],[-3.67011,-40.34196],[-3.66993,-40.34201],[-3.66983,-40.34202],[-3.66971,-40.34203],[-3.66937,-40.34203],[-3.66886,-40.34198],[-3.66839,-40.34192],[-3.66819,-40.34190],[-3.66714,-40.34184],[-3.66398,-40.34153],[-3.66389,-40.34152],[-3.66347,-40.34146],[-3.66328,-40.34142],[-3.66307,-40.34136],[-3.66274,-40.34125]];
+
+let mapObj = null, trainMarker = null;
+
+function initMap() {
+  const el = document.getElementById('map');
+  if (!el || typeof L === 'undefined') return;
+  mapObj = L.map('map', { scrollWheelZoom: false }).setView([-3.681, -40.353], 13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(mapObj);
+  L.polyline(TRACK_SUL, { color: '#23a455', weight: 4 }).addTo(mapObj);
+  L.polyline(TRACK_NORTE, { color: '#2b7de9', weight: 4 }).addTo(mapObj);
+  const seen = {};
+  [['sul', 'Linha Sul'], ['norte', 'Linha Norte']].forEach(([line, label]) => {
+    SCHEDULES[line].stations.forEach(name => {
+      if (seen[name]) return;
+      seen[name] = true;
+      const c = STATION_COORDS[name];
+      if (!c) return;
+      const full = STATION_FULL[name] || name;
+      L.circleMarker(c, { radius: 6, color: '#0d0d0d', weight: 2, fillColor: '#ffffff', fillOpacity: 1 })
+        .bindPopup('<b>Estação ' + escapeHtml(full) + '</b><br>' + label)
+        .addTo(mapObj);
+    });
+  });
+  trainMarker = L.marker([-3.681, -40.353], {
+    icon: L.divIcon({ className: 'train-marker', html: '🚃', iconSize: [28, 28], iconAnchor: [14, 14] })
+  }).addTo(mapObj);
+  updateTrainMarker();
+}
+
+function pointAlongPolyline(poly, frac) {
+  frac = Math.max(0, Math.min(1, frac));
+  let total = 0;
+  const lens = [];
+  for (let i = 0; i < poly.length - 1; i++) {
+    const d = Math.hypot(poly[i + 1][0] - poly[i][0], poly[i + 1][1] - poly[i][1]);
+    lens.push(d);
+    total += d;
+  }
+  let target = frac * total;
+  for (let i = 0; i < lens.length; i++) {
+    if (target <= lens[i] || i === lens.length - 1) {
+      const f = lens[i] === 0 ? 0 : target / lens[i];
+      return [poly[i][0] + (poly[i + 1][0] - poly[i][0]) * f, poly[i][1] + (poly[i + 1][1] - poly[i][1]) * f];
+    }
+    target -= lens[i];
+  }
+  return poly[poly.length - 1];
+}
+
+function updateTrainMarker() {
+  if (!mapObj || !trainMarker) return;
+  let result = null;
+  if (trackerMode === 'comunidade') {
+    const cs = computeCommunityState(trackerLine);
+    if (cs && cs.mode === 'walking' && cs.result) {
+      result = cs.result;
+    } else if (cs && cs.mode === 'static' && cs.rep) {
+      const c = STATION_COORDS[cs.rep.station];
+      if (c) {
+        if (!trainMarker._map) trainMarker.addTo(mapObj);
+        trainMarker.setLatLng(c);
+        trainMarker.bindPopup('🚃 VLT ' + (trackerLine === 'sul' ? 'Sul' : 'Norte') + '<br>Reportado em ' + escapeHtml(cs.rep.station));
+      }
+      return;
+    } else {
+      trainMarker.remove();
+      return;
+    }
+  } else {
+    result = findTripState(trackerLine);
+  }
+  if (!result) { trainMarker.remove(); return; }
+  if (!trainMarker._map) trainMarker.addTo(mapObj);
+  const poly = trackerLine === 'sul' ? TRACK_SUL : TRACK_NORTE;
+  const frac = result.dir === 0 ? result.pct : 1 - result.pct;
+  trainMarker.setLatLng(pointAlongPolyline(poly, frac));
+  const statusTxt = result.state === 'moving' ? 'Em movimento' : result.state === 'stopped' ? 'Parado no fim da viagem' : 'Aguardando próxima viagem';
+  trainMarker.bindPopup('🚃 VLT ' + (trackerLine === 'sul' ? 'Sul' : 'Norte') + '<br>' + statusTxt);
 }
 
 // ── Rastreador ──
@@ -836,6 +985,7 @@ function renderTracker() {
   } else {
     renderTrackerOficial();
   }
+  updateTrainMarker();
 }
 
 const COMMUNITY_STALE_MIN = 40; // acima disso, o reporte é velho demais pra confiar
@@ -1418,6 +1568,7 @@ async function loadVerifiedReporters() {
 async function init() {
   renderChangelog(); // AJUSTE: já preenche a versão no rodapé ao carregar
   renderTimeline();
+  initMap();
   await Promise.all([loadStatus(), loadComments(), loadLinks(), loadDelays(), loadCommunityReports(), loadVerifiedReporters()]);
   renderTracker();
   renderSchedule();
