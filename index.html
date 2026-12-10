@@ -10,6 +10,7 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -797,8 +798,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.4.1';
 const CHANGELOG = [
+  {
+    version: '2.4.1', date: '10/12/2026',
+    items: [
+      'Pessoas online agora ficou instantâneo: entra e sai na hora (Realtime); se a conexão em tempo real falhar, volta a atualizar a cada 10 s.',
+    ]
+  },
   {
     version: '2.4.0', date: '10/12/2026',
     items: [
@@ -1301,6 +1308,7 @@ const OP_STATUS_MAP = {
 };
 // ── v2.2.0: presença online, ranking e fotos da comunidade ──
 let onlineCount = null;
+let realtimeOnline = false; // true quando o Realtime está conectado (contagem instantânea)
 let statusFirstLoad = true;
 let topReporters = [];
 
@@ -2122,6 +2130,8 @@ function selectScheduleLine(line, el) {
   if (isSunday()) { const sb = document.getElementById('sunday-banner'); if (sb) sb.style.display = 'block'; }
   loadTopReporters();
   loadReporterProfiles();
+  setupRealtimePresence();
+  setTimeout(() => { if (!realtimeOnline) setupRealtimePresence(); }, 3000);
   heartbeatOnline();
   loadOnlineCount();
 }
@@ -2324,7 +2334,25 @@ function getVisitorId() {
   return id;
 }
 
-// ── Pessoas online agora (público): cada visitante manda um sinal a cada 30 s ──
+// ── Pessoas online agora (público): instantâneo via Realtime, com polling de reserva ──
+function setupRealtimePresence() {
+  try {
+    if (typeof supabase === 'undefined' || !supabase.createClient) return false;
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const channel = client.channel('vlt-online', { config: { presence: { key: getVisitorId() } } });
+    channel.on('presence', { event: 'sync' }, () => {
+      const state = channel.presenceState();
+      realtimeOnline = true;
+      onlineCount = Object.keys(state).length;
+      renderOpStatus();
+    });
+    channel.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') { try { await channel.track({ online_at: new Date().toISOString() }); } catch (e) {} }
+    });
+    return true;
+  } catch (e) { return false; }
+}
+
 async function heartbeatOnline() {
   try {
     const now = new Date();
@@ -2333,13 +2361,14 @@ async function heartbeatOnline() {
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
       body: JSON.stringify({ visitor_id: getVisitorId(), last_seen: now.toISOString() })
     });
-    const stale = new Date(now.getTime() - 5 * 60000).toISOString();
+    const stale = new Date(now.getTime() - 60000).toISOString();
     fetch(`${SUPABASE_URL}/rest/v1/online_presence?last_seen=lt.${encodeURIComponent(stale)}`, { method: 'DELETE', headers: SB }).catch(() => {});
   } catch (e) { /* sem presença por enquanto */ }
 }
 async function loadOnlineCount() {
+  if (realtimeOnline) return; // o Realtime já mantém a contagem instantânea
   try {
-    const since = new Date(Date.now() - 90000).toISOString();
+    const since = new Date(Date.now() - 30000).toISOString();
     const r = await fetch(`${SUPABASE_URL}/rest/v1/online_presence?select=visitor_id&last_seen=gt.${encodeURIComponent(since)}&limit=500`, { headers: SB });
     if (!r.ok) return;
     const data = await r.json();
@@ -2645,7 +2674,7 @@ async function init() {
   setInterval(loadComments,  120000);
   setInterval(loadTopReporters, 300000);
   setInterval(loadReporterProfiles, 300000);
-  setInterval(() => { heartbeatOnline(); loadOnlineCount(); }, 30000);
+  setInterval(() => { heartbeatOnline(); loadOnlineCount(); }, 10000);
   setInterval(async () => { await Promise.all([loadCommunityReports(), loadVerifiedReporters()]); if (trackerMode==='comunidade') renderTracker(); }, 30000);
 }
 // ── PWA: instalar o site na tela inicial como aplicativo ──
