@@ -110,7 +110,8 @@
     }
     .report-btn:hover { border-color: var(--green); color: var(--green2); }
     .report-btn.active { border-color: var(--green); color: var(--green2); background: rgba(26,122,60,.15); }
-    .verified-badge { font-size: 0.75em; }
+    .verified-badge { display: inline-flex; vertical-align: -3px; margin-left: 4px; }
+    .verified-badge svg { display: block; }
     .report-comment { margin-top: 8px; font-size: 0.78rem; color: var(--text); font-style: italic; background: var(--panel); border-left: 2px solid var(--green); padding: 8px 10px; border-radius: 6px; }
 
     .tracker-disclaimer {
@@ -779,17 +780,27 @@ function timeAgo(iso) {
 }
 function escapeHtml(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-// AJUSTE: mostra "Usuário #003 ✅" com o selo — o apelido não fica público, só no admin
+// Selo de verificação estilo Instagram: círculo azul com check branco
+function verifiedBadge(size) {
+  const s = size || 15;
+  return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-label="Verificado"><circle cx="12" cy="12" r="11" fill="#0095f6"/><path d="M10.8 16.2L7.2 12.6l1.2-1.2 2.4 2.4 4.8-4.8 1.2 1.2z" fill="#fff"/></svg>';
+}
 function reporterLineHTML(rep) {
   if (!rep.reporter_seq) return '';
   const isVerified = rep.reporter_id && verifiedReporters.has(rep.reporter_id);
   const label = 'Usuário #' + String(rep.reporter_seq).padStart(3, '0');
-  return ' · ' + escapeHtml(label) + (isVerified ? ' <span class="verified-badge" title="Costuma reportar certo — verificado pelo admin">✅</span>' : '');
+  return ' · ' + escapeHtml(label) + (isVerified ? ' <span class="verified-badge" title="Costuma reportar certo — verificado pelo admin">' + verifiedBadge() + '</span>' : '');
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.2.1';
 const CHANGELOG = [
+  {
+    version: '2.2.1', date: '10/12/2026',
+    items: [
+      'Selo de verificação agora igual ao do Instagram: círculo azul com check branco.',
+    ]
+  },
   {
     version: '2.2.0', date: '10/12/2026',
     items: [
@@ -2190,7 +2201,7 @@ function renderTopReporters() {
     const verified = (typeof verifiedReporters !== 'undefined' && verifiedReporters) ? verifiedReporters.has(t.reporter_id) : false;
     const medal = ['🥇', '🥈', '🥉', '4º', '5º'][i] || (i + 1) + 'º';
     return '<div class="op-row"><div class="op-badge" style="background:#2a2a2a;color:#fff">' + medal + '</div>'
-      + '<div class="op-info"><div class="op-line">Usuário #' + String(t.seq).padStart(3, '0') + (verified ? ' ✅' : '') + '</div><div class="op-route">reportes da comunidade</div></div>'
+      + '<div class="op-info"><div class="op-line">Usuário #' + String(t.seq).padStart(3, '0') + (verified ? ' <span class="verified-badge">' + verifiedBadge() + '</span>' : '') + '</div><div class="op-route">reportes da comunidade</div></div>'
       + '<div class="op-status">' + t.n + ' reporte' + (t.n > 1 ? 's' : '') + '</div></div>';
   }).join('');
 }

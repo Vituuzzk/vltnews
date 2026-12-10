@@ -582,6 +582,9 @@ async function loadVerifiedReporters() {
   } catch(e) {}
 }
 
+// Selo de verificação estilo Instagram: círculo azul com check branco
+const VERIFIED_SVG = '<svg style="vertical-align:-3px" width="15" height="15" viewBox="0 0 24 24" aria-label="Verificado"><circle cx="12" cy="12" r="11" fill="#0095f6"/><path d="M10.8 16.2L7.2 12.6l1.2-1.2 2.4 2.4 4.8-4.8 1.2 1.2z" fill="#fff"/></svg>';
+
 async function toggleVerifyReporter(reporterId, reporterName) {
   if (!reporterId) return;
   try {
@@ -616,14 +619,14 @@ async function loadCommunityReportsList() {
       const dirLabel = rep.dir === 1 ? '↩' : (rep.dir === 0 ? '↪' : '');
       const userLabel = rep.reporter_seq ? 'Usuário #' + String(rep.reporter_seq).padStart(3, '0') : 'anônimo';
       const verifyBtn = rep.reporter_id
-        ? `<button class="verify-btn ${isVerified?'verified':''}" onclick="toggleVerifyReporter('${rep.reporter_id.replace(/'/g,"\\'")}','${(rep.reporter_name||'').replace(/'/g,"\\'")}')">${isVerified ? '✅ Verificado' : 'Dar selo'}</button>`
+        ? `<button class="verify-btn ${isVerified?'verified':''}" onclick="toggleVerifyReporter('${rep.reporter_id.replace(/'/g,"\\'")}','${(rep.reporter_name||'').replace(/'/g,"\\'")}')">${isVerified ? VERIFIED_SVG + ' Verificado' : 'Dar selo'}</button>`
         : '';
       return `
       <div class="comment-item">
         <div class="comment-content">
           <div class="comment-meta">
             <span class="comment-author">📍 ${dirLabel} ${escapeHtml(rep.station)}</span>
-            <span class="comment-author">· ${escapeHtml(userLabel)}${isVerified ? ' ✅' : ''}</span>
+            <span class="comment-author">· ${escapeHtml(userLabel)}${isVerified ? ' ' + VERIFIED_SVG : ''}</span>
             ${rep.reporter_name ? `<span class="comment-author reporter-nickname">(apelido: ${escapeHtml(rep.reporter_name)})</span>` : ''}
             <span class="comment-time">${timeAgo(rep.reported_at)}</span>
           </div>
