@@ -247,6 +247,21 @@
     .timeline-text { font-size: 0.82rem; color: var(--text); line-height: 1.5; opacity: .9; }
     .empty-timeline { text-align: center; padding: 24px; color: var(--muted); font-size: 0.85rem; }
 
+    /* ── PRÓXIMAS PARTIDAS ── */
+    .next-dep-row { display: flex; align-items: center; gap: 14px; padding: 16px; border-bottom: 1px solid var(--border); }
+    .next-dep-row:last-child { border-bottom: none; }
+    .next-dep-badge { width: 54px; height: 54px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 1px; color: #fff; flex-shrink: 0; }
+    .next-dep-badge.sul { background: #1a7a3c; }
+    .next-dep-badge.norte { background: #2b7de9; }
+    .next-dep-info { flex: 1; min-width: 0; }
+    .next-dep-line { font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 7px; }
+    .next-dep-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .next-dep-route { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .next-dep-after { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .next-dep-count { text-align: right; flex-shrink: 0; min-width: 64px; }
+    .next-dep-num { font-family: 'Bebas Neue', sans-serif; font-size: 2.6rem; line-height: 1; font-weight: 700; }
+    .next-dep-unit { font-size: 0.72rem; color: var(--muted); }
+
     /* ── MAPA ── */
     .map-body { padding: 16px; }
     #map { height: 380px; border-radius: 10px; border: 1px solid var(--border); z-index: 1; }
@@ -340,6 +355,15 @@
 </header>
 
 <main>
+
+  <!-- PRÓXIMAS PARTIDAS -->
+  <div class="card">
+    <div class="card-header">
+      <span>⏱️</span><h2>Próximas partidas</h2>
+      <span class="badge">GRADE OFICIAL</span>
+    </div>
+    <div id="next-departures"></div>
+  </div>
 
   <!-- TRACKER -->
   <div class="card">
@@ -618,8 +642,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '1.6.2';
+const APP_VERSION = '1.7.0';
 const CHANGELOG = [
+  {
+    version: '1.7.0', date: '10/12/2026',
+    items: [
+      'Nova seção Próximas partidas no topo, com a próxima saída de cada linha e contagem regressiva em minutos.',
+    ]
+  },
   {
     version: '1.6.2', date: '10/12/2026',
     items: [
@@ -785,6 +815,7 @@ function initMap() {
     icon: L.divIcon({ className: 'train-marker', html: '<span style="background:#2b7de9;border-radius:50%;padding:2px;">🚃</span>', iconSize: [28, 28], iconAnchor: [14, 14] })
   }).addTo(mapObj);
   updateTrainMarker();
+  renderNextDepartures();
 }
 
 function pointAlongPolyline(poly, frac) {
@@ -843,6 +874,50 @@ function updateOneTrainMarker(line) {
 function updateTrainMarker() {
   updateOneTrainMarker('sul');
   updateOneTrainMarker('norte');
+}
+
+
+// ── Próximas partidas: próxima saída de cada linha + contagem regressiva ──
+function nextDeparturesForLine(line) {
+  const data = SCHEDULES[line];
+  const now = effectiveNowMin(line);
+  const trips = [];
+  for (let dir = 0; dir < 2; dir++) {
+    const stations = dir === 0 ? data.stations : [...data.stations].reverse();
+    data.directions[dir].forEach(trip => {
+      trips.push({ start: toMin(trip[0]), origin: stations[0], dest: stations[stations.length - 1], timeStr: trip[0] });
+    });
+  }
+  trips.sort((a, b) => a.start - b.start);
+  const upcoming = trips.filter(t => t.start >= now);
+  if (upcoming.length > 0) return { first: upcoming[0], second: upcoming[1] || null, tomorrow: false };
+  return { first: trips[0], second: trips[1] || null, tomorrow: true };
+}
+
+function renderNextDepartures() {
+  const el = document.getElementById('next-departures');
+  if (!el) return;
+  el.innerHTML = [['sul', 'VLT Sul'], ['norte', 'VLT Norte']].map(([line, label]) => {
+    const { first, second, tomorrow } = nextDeparturesForLine(line);
+    const inMin = tomorrow ? null : Math.max(0, first.start - effectiveNowMin(line));
+    const color = (typeof lineStatuses !== 'undefined' && lineStatuses[line]) || 'green';
+    const dotColor = (STATUS_MAP[color] || STATUS_MAP.green).color;
+    const countHtml = tomorrow
+      ? '<div class="next-dep-num" style="font-size:1.5rem">amanhã</div><div class="next-dep-unit">primeira às ' + first.timeStr + '</div>'
+      : inMin <= 0
+        ? '<div class="next-dep-num" style="font-size:1.5rem">agora</div><div class="next-dep-unit">saindo</div>'
+        : '<div class="next-dep-num">' + inMin + '</div><div class="next-dep-unit">min</div>';
+    const afterHtml = second ? '<div class="next-dep-after">Depois: ' + second.timeStr + ' → ' + escapeHtml(second.dest) + '</div>' : '';
+    return '<div class="next-dep-row">'
+      + '<div class="next-dep-badge ' + line + '">' + (line === 'sul' ? 'SUL' : 'NORTE') + '</div>'
+      + '<div class="next-dep-info">'
+      + '<div class="next-dep-line"><span class="next-dep-dot" style="background:' + dotColor + '"></span>' + label + '</div>'
+      + '<div class="next-dep-route">Saída ' + first.timeStr + ' · ' + escapeHtml(first.origin) + ' → ' + escapeHtml(first.dest) + '</div>'
+      + afterHtml
+      + '</div>'
+      + '<div class="next-dep-count">' + countHtml + '</div>'
+      + '</div>';
+  }).join('');
 }
 
 // ── Rastreador ──
@@ -1594,8 +1669,10 @@ async function init() {
   initMap();
   await Promise.all([loadStatus(), loadComments(), loadLinks(), loadDelays(), loadCommunityReports(), loadVerifiedReporters()]);
   renderTracker();
+  renderNextDepartures();
   renderSchedule();
   setInterval(renderTracker, 60000);
+  setInterval(renderNextDepartures, 30000);
   setInterval(loadComments,  120000);
   setInterval(async () => { await Promise.all([loadCommunityReports(), loadVerifiedReporters()]); if (trackerMode==='comunidade') renderTracker(); }, 30000);
 }
