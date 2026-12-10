@@ -798,8 +798,15 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.4.1';
+const APP_VERSION = '2.4.2';
 const CHANGELOG = [
+  {
+    version: '2.4.2', date: '10/12/2026',
+    items: [
+      'Notificações instantâneas: quando o status de uma linha muda, todo mundo é avisado na hora (Realtime); se a conexão em tempo real falhar, a checagem agora é a cada 10 s (antes era 2 min).',
+      'Alertas de chegada do trem também passaram a ser checados a cada 10 s (antes 30 s).',
+    ]
+  },
   {
     version: '2.4.1', date: '10/12/2026',
     items: [
@@ -2349,6 +2356,10 @@ function setupRealtimePresence() {
     channel.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') { try { await channel.track({ online_at: new Date().toISOString() }); } catch (e) {} }
     });
+    // mudança de status do VLT (admin) chega na hora por aqui; o polling de 10 s é a reserva
+    client.channel('vlt-status')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'status' }, () => { loadStatus(); })
+      .subscribe();
     return true;
   } catch (e) { return false; }
 }
@@ -2668,9 +2679,9 @@ async function init() {
   loadTrainAlert();
   renderSchedule();
   setInterval(renderTracker, 60000);
-  setInterval(loadStatus, 120000); // status operacional sempre atualizado
+  setInterval(loadStatus, 10000); // status operacional sempre atualizado
   setInterval(updateTrainMarker, 1000); // trem desliza suave no mapa, em vez de pular a cada minuto
-  setInterval(() => { renderNextDepartures(); refreshTrainDetail(); checkTrainAlerts(); }, 30000);
+  setInterval(() => { renderNextDepartures(); refreshTrainDetail(); checkTrainAlerts(); }, 10000);
   setInterval(loadComments,  120000);
   setInterval(loadTopReporters, 300000);
   setInterval(loadReporterProfiles, 300000);
