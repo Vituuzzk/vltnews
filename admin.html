@@ -177,6 +177,23 @@
     <div class="card">
       <div class="card-header"><span>🟢</span><h2>Status do VLT</h2></div>
       <div class="card-body">
+        <div id="edit-profile-box" style="display:none;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px">
+          <div style="font-weight:700;margin-bottom:10px">✏️ Editar perfil de <span id="edit-profile-who"></span></div>
+          <label style="font-size:0.8rem;color:var(--muted)">@user (login) — vazio mantém</label>
+          <input class="link-name-input" id="edit-username" placeholder="@user" style="width:100%;margin:4px 0 10px" />
+          <label style="font-size:0.8rem;color:var(--muted)">Nova senha — vazio mantém (só pra quem tem conta)</label>
+          <input class="link-name-input" id="edit-password" type="password" placeholder="nova senha (mín. 6)" style="width:100%;margin:4px 0 10px" />
+          <label style="font-size:0.8rem;color:var(--muted)">Apelido</label>
+          <input class="link-name-input" id="edit-nickname" maxlength="24" placeholder="Apelido" style="width:100%;margin:4px 0 10px" />
+          <label style="font-size:0.8rem;color:var(--muted)">Bio</label>
+          <textarea class="comment-textarea" id="edit-bio" maxlength="140" rows="2" placeholder="Bio" style="width:100%;margin:4px 0 10px"></textarea>
+          <label style="font-size:0.8rem;color:var(--muted)">URL da foto — vazio mantém</label>
+          <input class="link-name-input" id="edit-avatar" placeholder="https://..." style="width:100%;margin:4px 0 12px" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="save-btn" onclick="saveEditProfile()">Salvar alterações</button>
+            <button class="verify-btn" onclick="closeEditProfile()">Cancelar</button>
+          </div>
+        </div>
         <div class="status-line-tabs">
           <div class="status-line-tab active" onclick="selectStatusLine('sul', this)">🟢 VLT Sul</div>
           <div class="status-line-tab" onclick="selectStatusLine('norte', this)">🔵 VLT Norte</div>
@@ -608,7 +625,7 @@ let reporterProfilesAdmin = {}; // reporter_id -> {nickname, avatar_url}
 
 async function loadReporterProfilesAdmin() {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/reporter_profiles?select=reporter_id,nickname,avatar_url`, { headers: SB });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/reporter_profiles?select=reporter_id,nickname,avatar_url,username,bio`, { headers: SB });
     if (!r.ok) return;
     const data = await r.json();
     reporterProfilesAdmin = {};
@@ -625,6 +642,43 @@ async function deleteReporterProfile(reporterId) {
     showToast('Perfil apagado.');
     await loadCommunityReportsList();
   } catch (e) { showToast('Erro ao apagar o perfil.'); }
+}
+
+let editingReporterId = null;
+function openEditProfile(reporterId) {
+  editingReporterId = reporterId;
+  const prof = reporterProfilesAdmin[reporterId] || null;
+  document.getElementById('edit-profile-who').textContent = (prof && (prof.nickname || prof.username)) || reporterId;
+  document.getElementById('edit-username').value = (prof && prof.username) || '';
+  document.getElementById('edit-password').value = '';
+  document.getElementById('edit-nickname').value = (prof && prof.nickname) || '';
+  document.getElementById('edit-bio').value = (prof && prof.bio) || '';
+  document.getElementById('edit-avatar').value = (prof && prof.avatar_url) || '';
+  document.getElementById('edit-profile-box').style.display = 'block';
+  document.getElementById('edit-profile-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function closeEditProfile() {
+  editingReporterId = null;
+  document.getElementById('edit-profile-box').style.display = 'none';
+}
+async function saveEditProfile() {
+  if (!editingReporterId) return;
+  const username = document.getElementById('edit-username').value.trim().toLowerCase().replace(/^@/, '');
+  const password = document.getElementById('edit-password').value;
+  const nickname = document.getElementById('edit-nickname').value.trim();
+  const bio = document.getElementById('edit-bio').value.trim();
+  const avatar = document.getElementById('edit-avatar').value.trim();
+  if (password && password.length < 6) { showToast('A senha precisa de pelo menos 6 caracteres.'); return; }
+  if (username && !/^[a-z][a-z0-9_.]{2,19}$/.test(username)) { showToast('User inválido: começa com letra, 3 a 20 caracteres.'); return; }
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_update_account`, { method: 'POST', headers: SB, body: JSON.stringify({ p_reporter_id: editingReporterId, p_password: ADMIN_PASSWORD, p_username: username || null, p_new_password: password || null, p_nickname: nickname, p_bio: bio, p_avatar_url: avatar || null }) });
+    if (!r.ok) throw new Error('rpc');
+    const ok = await r.json();
+    if (ok !== true) throw new Error('denied');
+    showToast('Perfil atualizado!');
+    closeEditProfile();
+    await loadCommunityReportsList();
+  } catch (e) { showToast('Não consegui salvar. Tenta de novo.'); }
 }
 
 async function loadCommunityReportsList() {
@@ -650,6 +704,9 @@ async function loadCommunityReportsList() {
       const delProfileBtn = prof
         ? `<button class="verify-btn" onclick="deleteReporterProfile('${rep.reporter_id.replace(/'/g,"\\'")}')">🗑️ perfil</button>`
         : '';
+      const editProfileBtn = rep.reporter_id
+        ? `<button class="verify-btn" onclick="openEditProfile('${rep.reporter_id.replace(/'/g,"\\'")}')">✏️ Editar perfil</button>`
+        : '';
       return `
       <div class="comment-item">
         <div class="comment-content">
@@ -660,7 +717,7 @@ async function loadCommunityReportsList() {
             <span class="comment-time">${timeAgo(rep.reported_at)}</span>
           </div>
           ${rep.comment ? `<div class="comment-text">💬 ${escapeHtml(rep.comment)}</div>` : ''}
-          ${verifyBtn}${delProfileBtn}
+          ${verifyBtn}${editProfileBtn}${delProfileBtn}
         </div>
       </div>
     `; }).join('');
