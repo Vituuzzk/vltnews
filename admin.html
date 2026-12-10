@@ -604,7 +604,30 @@ async function toggleVerifyReporter(reporterId, reporterName) {
   } catch(e) { showToast('Erro ao atualizar selo.'); }
 }
 
+let reporterProfilesAdmin = {}; // reporter_id -> {nickname, avatar_url}
+
+async function loadReporterProfilesAdmin() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/reporter_profiles?select=reporter_id,nickname,avatar_url`, { headers: SB });
+    if (!r.ok) return;
+    const data = await r.json();
+    reporterProfilesAdmin = {};
+    (data || []).forEach(p => { if (p.reporter_id) reporterProfilesAdmin[p.reporter_id] = p; });
+  } catch (e) {}
+}
+
+async function deleteReporterProfile(reporterId) {
+  if (!reporterId || !confirm('Apagar o perfil público deste colaborador?')) return;
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/reporter_profiles?reporter_id=eq.${encodeURIComponent(reporterId)}`, { method: 'DELETE', headers: SB });
+    delete reporterProfilesAdmin[reporterId];
+    showToast('Perfil apagado.');
+    await loadCommunityReportsList();
+  } catch (e) { showToast('Erro ao apagar o perfil.'); }
+}
+
 async function loadCommunityReportsList() {
+  await loadReporterProfilesAdmin();
   const list = document.getElementById('community-reports-list');
   list.innerHTML = '<div class="empty-msg">Carregando reportes...</div>';
   try {
@@ -621,17 +644,22 @@ async function loadCommunityReportsList() {
       const verifyBtn = rep.reporter_id
         ? `<button class="verify-btn ${isVerified?'verified':''}" onclick="toggleVerifyReporter('${rep.reporter_id.replace(/'/g,"\\'")}','${(rep.reporter_name||'').replace(/'/g,"\\'")}')">${isVerified ? VERIFIED_SVG + ' Verificado' : 'Dar selo'}</button>`
         : '';
+      const prof = rep.reporter_id ? reporterProfilesAdmin[rep.reporter_id] : null;
+      const profNick = (prof && prof.nickname) ? `<span class="comment-author">· perfil público: ${escapeHtml(prof.nickname)}</span>` : '';
+      const delProfileBtn = prof
+        ? `<button class="verify-btn" onclick="deleteReporterProfile('${rep.reporter_id.replace(/'/g,"\\'")}')">🗑️ perfil</button>`
+        : '';
       return `
       <div class="comment-item">
         <div class="comment-content">
           <div class="comment-meta">
             <span class="comment-author">📍 ${dirLabel} ${escapeHtml(rep.station)}</span>
-            <span class="comment-author">· ${escapeHtml(userLabel)}${isVerified ? ' ' + VERIFIED_SVG : ''}</span>
+            <span class="comment-author">· ${escapeHtml(userLabel)}${isVerified ? ' ' + VERIFIED_SVG : ''}</span>${profNick}
             ${rep.reporter_name ? `<span class="comment-author reporter-nickname">(apelido: ${escapeHtml(rep.reporter_name)})</span>` : ''}
             <span class="comment-time">${timeAgo(rep.reported_at)}</span>
           </div>
           ${rep.comment ? `<div class="comment-text">💬 ${escapeHtml(rep.comment)}</div>` : ''}
-          ${verifyBtn}
+          ${verifyBtn}${delProfileBtn}
         </div>
       </div>
     `; }).join('');

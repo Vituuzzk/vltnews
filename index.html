@@ -346,6 +346,7 @@
     .sunday-banner b { color: #f5c842; }
     .install-btn { background: var(--green); color: #fff; border: none; border-radius: 999px; padding: 7px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer; margin-left: 8px; white-space: nowrap; }
     .top-empty { padding: 14px 16px; font-size: 0.86rem; color: var(--muted); }
+    .rank-avatar { flex-shrink: 0; display: flex; align-items: center; }
     .station-photo-btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
     .op-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
     .op-row:last-child { border-bottom: none; }
@@ -537,7 +538,7 @@
       <span>🏆</span><h2>Top colaboradores</h2><span class="badge">COMUNIDADE</span>
     </div>
     <div id="top-reporters"><div class="top-empty">Carregando...</div></div>
-    <div class="card-footer">Quem mais reporta o trem ajuda todo mundo a saber onde ele está.</div>
+    <div class="card-footer">Quem mais reporta o trem ajuda todo mundo a saber onde ele está.<br /><button class="station-photo-btn" onclick="openMyProfile()" style="margin-top:10px">👤 Meu perfil</button></div>
   </div>
 
   <div class="card">
@@ -789,13 +790,23 @@ function verifiedBadge(size) {
 function reporterLineHTML(rep) {
   if (!rep.reporter_seq) return '';
   const isVerified = rep.reporter_id && verifiedReporters.has(rep.reporter_id);
-  const label = 'Usuário #' + String(rep.reporter_seq).padStart(3, '0');
-  return ' · ' + escapeHtml(label) + (isVerified ? ' <span class="verified-badge" title="Costuma reportar certo — verificado pelo admin">' + verifiedBadge() + '</span>' : '');
+  const prof = rep.reporter_id ? reporterProfiles[rep.reporter_id] : null;
+  const label = (prof && prof.nickname) ? prof.nickname : 'Usuário #' + String(rep.reporter_seq).padStart(3, '0');
+  const open = rep.reporter_id ? ' onclick="openProfile(\'' + rep.reporter_id.replace(/\'/g, "\\'") + '\')" style="cursor:pointer;text-decoration:underline dotted" title="Ver perfil"' : '';
+  return ' · <span' + open + '>' + escapeHtml(label) + '</span>' + (isVerified ? ' <span class="verified-badge" title="Costuma reportar certo — verificado pelo admin">' + verifiedBadge() + '</span>' : '');
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
 const CHANGELOG = [
+  {
+    version: '2.4.0', date: '10/12/2026',
+    items: [
+      'Perfis dos colaboradores: cada um edita o próprio perfil (apelido, foto e bio) no botão "Meu perfil".',
+      'Tocar no nome de alguém no ranking ou nos reportes abre o perfil da pessoa, com selo de verificado, posição no ranking e últimos reportes.',
+      'O admin pode apagar um perfil público na lista de reportes.',
+    ]
+  },
   {
     version: '2.3.0', date: '10/12/2026',
     items: [
@@ -2110,6 +2121,7 @@ function selectScheduleLine(line, el) {
   renderSchedule();
   if (isSunday()) { const sb = document.getElementById('sunday-banner'); if (sb) sb.style.display = 'block'; }
   loadTopReporters();
+  loadReporterProfiles();
   heartbeatOnline();
   loadOnlineCount();
 }
@@ -2148,6 +2160,151 @@ const STATUS_MAP = {
   red:    { color: '#e03c3c', label: 'Muito atrasado' },
   black:  { color: '#555',    label: 'Fora de operação' }
 };
+
+// ── v2.4.0: perfis públicos dos colaboradores ──
+let reporterProfiles = {}; // reporter_id -> {nickname, bio, avatar_url, reporter_seq}
+let pendingAvatarBlob = null;
+
+async function loadReporterProfiles() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/reporter_profiles?select=reporter_id,reporter_seq,nickname,bio,avatar_url&limit=500`, { headers: SB });
+    if (!r.ok) return;
+    const data = await r.json();
+    reporterProfiles = {};
+    (data || []).forEach(p => { if (p.reporter_id) reporterProfiles[p.reporter_id] = p; });
+    renderTopReporters();
+  } catch (e) { /* sem perfis por enquanto */ }
+}
+
+function avatarHtml(prof, seq, size) {
+  const s = size || 40;
+  if (prof && prof.avatar_url) return '<img src="' + prof.avatar_url + '" alt="" style="width:' + s + 'px;height:' + s + 'px;border-radius:50%;object-fit:cover;display:block" />';
+  const label = (prof && prof.nickname) ? prof.nickname.trim().charAt(0).toUpperCase() : '#';
+  const hue = (((seq || 0) * 47) % 360 + 360) % 360;
+  return '<span style="width:' + s + 'px;height:' + s + 'px;border-radius:50%;background:hsl(' + hue + ',55%,38%);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:' + Math.round(s * 0.45) + 'px;flex-shrink:0">' + escapeHtml(label) + '</span>';
+}
+
+function myReporterId() {
+  try { return localStorage.getItem('vlt_reporter_id'); } catch (e) { return null; }
+}
+
+function openMyProfile() {
+  let myId = myReporterId();
+  if (!myId) {
+    try { myId = getOrCreateReporterId(); } catch (e) {}
+  }
+  if (!myId) { notifyToast('Você ainda não reportou o trem — reporte uma vez pra criar seu perfil.'); return; }
+  openProfile(myId);
+}
+
+async function openProfile(reporterId) {
+  if (!reporterId) return;
+  openTrainLine = null; // a janela do trem não pode sobrescrever o perfil no refresh
+  const prof = reporterProfiles[reporterId] || null;
+  const rankEntry = topReporters.find(t => t.reporter_id === reporterId);
+  const seq = (prof && prof.reporter_seq) || (rankEntry && rankEntry.seq) || null;
+  const isMine = myReporterId() === reporterId;
+  const verified = (typeof verifiedReporters !== 'undefined' && verifiedReporters) ? verifiedReporters.has(reporterId) : false;
+  const name = (prof && prof.nickname) ? prof.nickname : (seq ? 'Usuário #' + String(seq).padStart(3, '0') : 'Colaborador');
+  const bio = (prof && prof.bio) ? prof.bio : 'Colaborador do VLT NEWS — reporta onde o trem está pra ajudar todo mundo.';
+  let recent = [];
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?reporter_id=eq.${encodeURIComponent(reporterId)}&select=station,reported_at&order=reported_at.desc&limit=5`, { headers: SB });
+    if (r.ok) recent = await r.json();
+  } catch (e) {}
+  const rankIdx = topReporters.findIndex(t => t.reporter_id === reporterId);
+  const recentHtml = recent.length ? recent.map(x => '<div class="station-dep"><span>📍 ' + escapeHtml(STATION_FULL[x.station] || x.station) + '</span><span class="eta">' + timeAgo(x.reported_at) + '</span></div>').join('') : '<div class="station-dep"><span>Nenhum reporte recente</span></div>';
+  document.getElementById('train-sheet-content').innerHTML =
+    '<div style="display:flex;gap:14px;align-items:center;padding:18px 16px 4px">' + avatarHtml(prof, seq, 64)
+    + '<div><h3 style="margin:0;font-size:1.15rem">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge(17) + '</span>' : '') + '</h3>'
+    + '<div style="font-size:0.8rem;color:var(--muted)">' + (seq ? 'Usuário #' + String(seq).padStart(3, '0') : '') + (rankIdx >= 0 ? ' · 🏆 ' + (rankIdx + 1) + 'º no ranking' : '') + '</div></div></div>'
+    + '<div style="padding:10px 16px;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>'
+    + '<div class="station-sec">Últimos reportes</div>' + recentHtml
+    + '<div class="station-actions">'
+    + (isMine ? '<button onclick="openProfileEditor()">✏️ Editar meu perfil</button>' : '')
+    + '<button onclick="closeTrainDetail()">Fechar</button>'
+    + '</div>';
+  document.getElementById('train-sheet').classList.add('open');
+  document.getElementById('train-sheet-backdrop').classList.add('open');
+}
+
+function openProfileEditor() {
+  const myId = myReporterId();
+  const prof = (myId && reporterProfiles[myId]) || null;
+  const mySeq = (() => { try { const v = localStorage.getItem('vlt_reporter_seq'); return v ? parseInt(v, 10) : 0; } catch (e) { return 0; } })();
+  pendingAvatarBlob = null;
+  document.getElementById('train-sheet-content').innerHTML =
+    '<div class="station-title"><h3>Meu perfil</h3></div>'
+    + '<div style="display:flex;gap:14px;align-items:center;padding:6px 0 12px"><span id="avatar-preview">' + avatarHtml(prof, mySeq, 64) + '</span>'
+    + '<button class="station-photo-btn" onclick="pickAvatar()">📷 Trocar foto</button></div>'
+    + '<div class="station-sec">Apelido (opcional — fica público no site)</div>'
+    + '<input id="profile-nickname" maxlength="24" placeholder="Ex: Victor" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:0.95rem" />'
+    + '<div class="station-sec" style="margin-top:12px">Bio (opcional, até 140 caracteres)</div>'
+    + '<textarea id="profile-bio" maxlength="140" rows="3" placeholder="Ex: Pego o VLT todo dia no Junco" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:0.95rem;resize:vertical"></textarea>'
+    + '<div class="station-actions" style="margin-top:14px">'
+    + '<button onclick="saveProfile()" style="background:var(--green);color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer">Salvar perfil</button>'
+    + '<button onclick="openProfile(\'' + (myId || '').replace(/\'/g, "\\'") + '\')">Voltar</button>'
+    + '</div>'
+    + '<div style="font-size:0.78rem;color:var(--muted);padding:0 2px">Seu apelido e sua foto ficam visíveis pra todo mundo no site. Sem apelido, você continua aparecendo como "Usuário #NNN".</div>';
+  const nickInput = document.getElementById('profile-nickname');
+  if (nickInput) nickInput.value = (prof && prof.nickname) || '';
+  const bioInput = document.getElementById('profile-bio');
+  if (bioInput) bioInput.value = (prof && prof.bio) || '';
+  document.getElementById('train-sheet').classList.add('open');
+  document.getElementById('train-sheet-backdrop').classList.add('open');
+}
+
+function pickAvatar() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = async () => {
+    const f = input.files[0]; if (!f) return;
+    try {
+      const blob = await fileToJpeg(f, 512);
+      pendingAvatarBlob = blob;
+      const url = URL.createObjectURL(blob);
+      const prev = document.getElementById('avatar-preview');
+      if (prev) prev.innerHTML = '<img src="' + url + '" style="width:64px;height:64px;border-radius:50%;object-fit:cover;display:block" />';
+    } catch (e) { notifyToast('Não foi possível carregar a foto.'); }
+  };
+  input.click();
+}
+
+async function saveProfile() {
+  const myId = myReporterId();
+  if (!myId) { notifyToast('Não foi possível identificar seu aparelho.'); return; }
+  const nickname = (document.getElementById('profile-nickname').value || '').trim().slice(0, 24);
+  const bio = (document.getElementById('profile-bio').value || '').trim().slice(0, 140);
+  let mySeq = null;
+  try { const v = localStorage.getItem('vlt_reporter_seq'); mySeq = v ? parseInt(v, 10) : null; } catch (e) {}
+  try {
+    notifyToast('Salvando perfil...');
+    let avatarUrl = (reporterProfiles[myId] && reporterProfiles[myId].avatar_url) || null;
+    if (pendingAvatarBlob) {
+      const fname = 'avatar-' + slugify(myId) + '-' + Date.now() + '.jpg';
+      const up = await fetch(`${SUPABASE_URL}/storage/v1/object/station-photos/${fname}`, {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'image/jpeg' },
+        body: pendingAvatarBlob
+      });
+      if (!up.ok) throw new Error('upload ' + up.status);
+      avatarUrl = `${SUPABASE_URL}/storage/v1/object/public/station-photos/${fname}`;
+    }
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/reporter_profiles`, {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ reporter_id: myId, reporter_seq: mySeq, nickname: nickname || null, bio: bio || null, avatar_url: avatarUrl, updated_at: new Date().toISOString() })
+    });
+    if (!r.ok) throw new Error('save ' + r.status);
+    reporterProfiles[myId] = { reporter_id: myId, reporter_seq: mySeq, nickname: nickname || null, bio: bio || null, avatar_url: avatarUrl };
+    pendingAvatarBlob = null;
+    notifyToast('Perfil salvo!');
+    renderTopReporters();
+    openProfile(myId);
+  } catch (e) {
+    notifyToast('Não foi possível salvar o perfil. Tente novamente.');
+  }
+}
 
 function notifyToast(msg) {
   const t = document.getElementById('toast');
@@ -2215,8 +2372,11 @@ function renderTopReporters() {
   el.innerHTML = topReporters.map((t, i) => {
     const verified = (typeof verifiedReporters !== 'undefined' && verifiedReporters) ? verifiedReporters.has(t.reporter_id) : false;
     const medal = ['🥇', '🥈', '🥉', '4º', '5º'][i] || (i + 1) + 'º';
-    return '<div class="op-row"><div class="op-badge" style="background:#2a2a2a;color:#fff">' + medal + '</div>'
-      + '<div class="op-info"><div class="op-line">Usuário #' + String(t.seq).padStart(3, '0') + (verified ? ' <span class="verified-badge">' + verifiedBadge() + '</span>' : '') + '</div><div class="op-route">reportes da comunidade</div></div>'
+    const prof = reporterProfiles[t.reporter_id] || null;
+    const name = (prof && prof.nickname) ? prof.nickname : 'Usuário #' + String(t.seq).padStart(3, '0');
+    return '<div class="op-row" onclick="openProfile(\'' + (t.reporter_id || '').replace(/\'/g, "\\'") + '\')" style="cursor:pointer"><div class="op-badge" style="background:#2a2a2a;color:#fff">' + medal + '</div>'
+      + '<div class="rank-avatar">' + avatarHtml(prof, t.seq, 34) + '</div>'
+      + '<div class="op-info"><div class="op-line">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge() + '</span>' : '') + '</div><div class="op-route">reportes da comunidade · tocar para ver o perfil</div></div>'
       + '<div class="op-status">' + t.n + ' reporte' + (t.n > 1 ? 's' : '') + '</div></div>';
   }).join('');
 }
@@ -2484,6 +2644,7 @@ async function init() {
   setInterval(() => { renderNextDepartures(); refreshTrainDetail(); checkTrainAlerts(); }, 30000);
   setInterval(loadComments,  120000);
   setInterval(loadTopReporters, 300000);
+  setInterval(loadReporterProfiles, 300000);
   setInterval(() => { heartbeatOnline(); loadOnlineCount(); }, 30000);
   setInterval(async () => { await Promise.all([loadCommunityReports(), loadVerifiedReporters()]); if (trackerMode==='comunidade') renderTracker(); }, 30000);
 }
