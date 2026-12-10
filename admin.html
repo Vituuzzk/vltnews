@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin – VLT NEWS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --green:  #1a7a3c; --green2: #23a455; --dark: #0d0d0d; --panel: #141414;
+      --card:   #1a1a1a; --border: #2a2a2a; --text: #e8e8e8; --muted: #888;
+      --yellow: #f5c842; --red: #e03c3c; --amber: #f0922b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--dark); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+
+    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .login-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 36px 32px; width: 100%; max-width: 360px; text-align: center; }
+    .login-logo { font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem; letter-spacing: 4px; color: var(--green2); margin-bottom: 4px; }
+    .login-sub  { font-size: 0.72rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 28px; }
+    .login-label { text-align: left; font-size: 0.75rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+    .login-input { width: 100%; background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 12px 16px; border-radius: 10px; font-size: 1rem; font-family: 'Inter', sans-serif; outline: none; margin-bottom: 14px; text-align: center; letter-spacing: 3px; transition: border-color .2s; }
+    .login-input:focus { border-color: var(--green); }
+    .login-btn { width: 100%; background: var(--green); border: none; color: #fff; padding: 13px; border-radius: 10px; font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: background .2s; letter-spacing: 1px; }
+    .login-btn:hover { background: var(--green2); }
+    .login-error { font-size: 0.8rem; color: var(--red); margin-top: 10px; display: none; }
+
+    #admin-screen { display: none; }
+    header { background: var(--panel); border-bottom: 2px solid var(--green); padding: 16px 24px; display: flex; align-items: center; gap: 14px; }
+    .header-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 3px; color: var(--green2); }
+    .header-badge { background: var(--green); color: #fff; font-size: 0.65rem; padding: 3px 10px; border-radius: 20px; letter-spacing: 1px; text-transform: uppercase; font-weight: 700; }
+    .logout-btn { margin-left: auto; background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; transition: all .2s; }
+    .logout-btn:hover { border-color: var(--red); color: var(--red); }
+
+    main { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .card-header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 10px; }
+    .card-header h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; letter-spacing: 2px; color: var(--green2); }
+    .card-body { padding: 20px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+    .stat-box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; }
+    .stat-value { font-family: 'Roboto Mono', monospace; font-size: 1.8rem; font-weight: 700; color: var(--green2); }
+    .stat-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 4px; }
+
+    /* AJUSTE: seleção de linha para status */
+    .status-line-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .status-line-tab { flex: 1; padding: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 0.85rem; font-weight: 600; cursor: pointer; text-align: center; transition: all .2s; }
+    .status-line-tab.active { border-color: var(--green); color: var(--green2); background: rgba(26,122,60,.1); }
+    .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .status-opt { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all .2s; background: var(--panel); }
+    .status-opt.selected { border-color: var(--green2); background: rgba(26,122,60,.15); }
+    .status-opt .sdot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+    .current-status-bar { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 0.82rem; color: var(--muted); }
+    #current-status-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+    /* AJUSTE: atraso manual */
+    .delay-block { margin-top: 4px; }
+    .delay-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+    .delay-input { width: 90px; background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-family: 'Roboto Mono', monospace; font-size: 0.95rem; text-align: center; outline: none; transition: border-color .2s; }
+    .delay-input:focus { border-color: var(--green); }
+    .delay-hint { font-size: 0.72rem; color: var(--muted); margin-top: 8px; }
+
+    .link-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .link-icon-label { font-size: 1.1rem; width: 32px; text-align: center; flex-shrink: 0; }
+    .link-name-input, .link-url-input { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 0.82rem; font-family: 'Inter', sans-serif; outline: none; transition: border-color .2s; }
+    .link-name-input { width: 130px; flex-shrink: 0; }
+    .link-url-input  { flex: 1; }
+    .link-name-input:focus, .link-url-input:focus { border-color: var(--green); }
+
+    .comment-form-admin { display: flex; gap: 8px; margin-bottom: 18px; }
+    .comment-textarea { flex: 1; background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; font-family: 'Inter', sans-serif; resize: vertical; outline: none; transition: border-color .2s; }
+    .comment-textarea:focus { border-color: var(--green); }
+    .comment-post-btn { background: var(--yellow); border: none; color: #000; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.82rem; flex-shrink: 0; transition: opacity .2s; }
+    .comment-post-btn:hover { opacity: .85; }
+    .comments-list { display: flex; flex-direction: column; gap: 8px; }
+    .comment-item { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; display: flex; align-items: flex-start; gap: 10px; }
+    .comment-item.is-admin { border-color: var(--yellow); background: rgba(245,200,66,.05); }
+    .comment-content { flex: 1; }
+    .comment-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; flex-wrap: wrap; }
+    .comment-author { font-size: 0.72rem; font-weight: 700; color: var(--green2); }
+    .comment-author.admin { color: var(--yellow); }
+    .admin-badge { font-size: 0.6rem; background: var(--yellow); color: #000; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+    .comment-time { font-size: 0.65rem; color: var(--muted); }
+    .comment-text { font-size: 0.82rem; color: var(--text); line-height: 1.5; }
+
+    /* AJUSTE: botão de selo de verificado nos reportes da comunidade */
+    .verify-btn {
+      margin-top: 6px; padding: 5px 10px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--muted); font-size: 0.68rem; font-weight: 600;
+      cursor: pointer; transition: all .2s;
+    }
+    .verify-btn:hover { border-color: var(--green); color: var(--green2); }
+    .verify-btn.verified { border-color: var(--green); color: var(--green2); background: rgba(26,122,60,.12); }
+    .reporter-nickname { color: var(--muted) !important; font-weight: 400 !important; font-style: italic; }
+    .expires-bar { height: 2px; background: var(--border); border-radius: 1px; margin-top: 8px; overflow: hidden; }
+    .expires-fill { height: 100%; background: var(--green); border-radius: 1px; }
+    .del-btn { background: transparent; border: 1px solid var(--border); color: var(--red); width: 30px; height: 30px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .2s; }
+    .del-btn:hover { background: rgba(224,60,60,.15); }
+    .empty-msg { text-align: center; padding: 24px; color: var(--muted); font-size: 0.85rem; }
+
+    .schedule-editor-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+    .sched-tab { flex: 1; padding: 8px; background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: center; transition: all .2s; }
+    .sched-tab.active { border-color: var(--green); color: var(--green2); background: rgba(26,122,60,.1); }
+    .dir-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+    .dir-tab { flex: 1; padding: 7px; background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; font-size: 0.75rem; cursor: pointer; text-align: center; transition: all .2s; }
+    .dir-tab.active { border-color: var(--amber); color: var(--amber); background: rgba(240,146,43,.08); }
+    .schedule-editor-wrap { overflow-x: auto; margin-bottom: 16px; }
+    .schedule-editor-table { border-collapse: collapse; min-width: 100%; }
+    .schedule-editor-table th { background: var(--panel); padding: 8px 6px; text-align: center; color: var(--green2); font-size: 0.68rem; letter-spacing: .5px; border: 1px solid var(--border); white-space: nowrap; font-family: 'Inter', sans-serif; }
+    .schedule-editor-table td { border: 1px solid var(--border); padding: 3px; }
+    .time-input { background: var(--dark); border: none; color: var(--text); font-family: 'Roboto Mono', monospace; font-size: 0.75rem; padding: 5px 4px; text-align: center; width: 52px; outline: none; border-radius: 4px; transition: background .15s; }
+    .time-input:focus { background: rgba(26,122,60,.2); color: var(--green2); }
+    .trip-row-num { font-family: 'Roboto Mono', monospace; font-size: 0.65rem; color: var(--muted); text-align: center; padding: 4px 6px; background: var(--panel); white-space: nowrap; }
+    .add-trip-btn { display: flex; align-items: center; gap: 8px; padding: 9px 16px; background: transparent; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); font-size: 0.82rem; cursor: pointer; transition: all .2s; width: 100%; margin-bottom: 12px; }
+    .add-trip-btn:hover { border-color: var(--green); color: var(--green2); }
+    .del-trip-btn { background: transparent; border: none; color: #444; font-size: 0.75rem; cursor: pointer; padding: 4px 6px; border-radius: 4px; transition: color .2s; }
+    .del-trip-btn:hover { color: var(--red); }
+    .stations-editor { margin-bottom: 16px; }
+    .stations-editor-label { font-size: 0.72rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+    .stations-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .station-input { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; font-family: 'Inter', sans-serif; outline: none; width: 130px; transition: border-color .2s; }
+    .station-input:focus { border-color: var(--green); }
+    .reset-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 8px; font-size: 0.78rem; cursor: pointer; transition: all .2s; margin-right: 8px; }
+    .reset-btn:hover { border-color: var(--amber); color: var(--amber); }
+    .save-btn { background: var(--green); border: none; color: #fff; padding: 11px 24px; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: background .2s; letter-spacing: .5px; }
+    .save-btn:hover { background: var(--green2); }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--green); color: #fff; padding: 12px 24px; border-radius: 30px; font-weight: 700; font-size: 0.88rem; transition: transform .3s; z-index: 999; white-space: nowrap; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 480px) {
+      .status-grid { grid-template-columns: 1fr; }
+      .link-row { flex-wrap: wrap; }
+      .link-name-input { width: 100%; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">VLT NEWS</div>
+    <div class="login-sub">Painel Administrativo</div>
+    <div class="login-label">Senha</div>
+    <input class="login-input" type="password" id="login-input" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()" />
+    <button class="login-btn" onclick="doLogin()">Entrar</button>
+    <div class="login-error" id="login-error">Senha incorreta.</div>
+  </div>
+</div>
+
+<div id="admin-screen">
+  <header>
+    <div class="header-title">VLT NEWS</div>
+    <div class="header-badge">Admin</div>
+    <button class="logout-btn" onclick="doLogout()">Sair</button>
+  </header>
+  <main>
+
+    <div class="card">
+      <div class="card-header"><span>📊</span><h2>Visão Geral</h2></div>
+      <div class="card-body">
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-value" id="stat-comments">—</div><div class="stat-label">Avisos ativos</div></div>
+          <div class="stat-box"><div class="stat-value" id="stat-status-val">—</div><div class="stat-label">Status Geral</div></div>
+          <div class="stat-box"><div class="stat-value" id="stat-time">—</div><div class="stat-label">Hora local</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AJUSTE: Status por linha -->
+    <div class="card">
+      <div class="card-header"><span>🟢</span><h2>Status do VLT</h2></div>
+      <div class="card-body">
+        <div class="status-line-tabs">
+          <div class="status-line-tab active" onclick="selectStatusLine('sul', this)">🟢 VLT Sul</div>
+          <div class="status-line-tab" onclick="selectStatusLine('norte', this)">🔵 VLT Norte</div>
+        </div>
+        <div class="current-status-bar">
+          <div id="current-status-dot"></div>
+          <span id="current-status-text">Carregando...</span>
+        </div>
+        <div class="status-grid">
+          <div class="status-opt selected" data-color="green"  onclick="selectStatus(this)"><div class="sdot" style="background:#1a7a3c"></div> No horário</div>
+          <div class="status-opt"          data-color="yellow" onclick="selectStatus(this)"><div class="sdot" style="background:#f5c842"></div> Leve atraso</div>
+          <div class="status-opt"          data-color="red"    onclick="selectStatus(this)"><div class="sdot" style="background:#e03c3c"></div> Muito atrasado</div>
+          <div class="status-opt"          data-color="black"  onclick="selectStatus(this)"><div class="sdot" style="background:#555"></div> Fora de operação</div>
+        </div>
+        <button class="save-btn" onclick="saveStatus()">Salvar Status</button>
+
+        <!-- AJUSTE: atraso manual por linha -->
+        <div class="delay-block">
+          <div class="stations-editor-label" style="margin-top:18px">Atraso atual (minutos) — <span id="delay-line-label">Linha Sul</span></div>
+          <div class="delay-row">
+            <input class="delay-input" id="delay-input" type="number" min="0" step="1" value="0" />
+            <button class="reset-btn" onclick="clearDelay()">Zerar atraso</button>
+            <button class="save-btn" onclick="saveDelay()">Salvar Atraso</button>
+          </div>
+          <div class="delay-hint" id="delay-hint"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AJUSTE: reportes da comunidade -->
+    <div class="card">
+      <div class="card-header"><span>👀</span><h2>Reportes da Comunidade</h2></div>
+      <div class="card-body">
+        <div class="status-line-tabs">
+          <div class="status-line-tab active" onclick="selectReportsLine('sul', this)">🟢 VLT Sul</div>
+          <div class="status-line-tab" onclick="selectReportsLine('norte', this)">🔵 VLT Norte</div>
+        </div>
+        <div class="comments-list" id="community-reports-list">
+          <div class="empty-msg">Carregando reportes...</div>
+        </div>
+        <button class="reset-btn" style="margin-top:12px" onclick="clearCommunityReports()">🗑 Limpar reportes desta linha</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>🔗</span><h2>Links</h2></div>
+      <div class="card-body">
+        <div id="links-editor"></div>
+        <button class="save-btn" onclick="saveLinks()">Salvar Links</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>🕐</span><h2>Horários</h2></div>
+      <div class="card-body">
+        <div class="schedule-editor-tabs">
+          <div class="sched-tab active" onclick="selectSchedLine('sul', this)">🟢 VLT Sul</div>
+          <div class="sched-tab" onclick="selectSchedLine('norte', this)">🔵 VLT Norte</div>
+        </div>
+        <div class="dir-tabs">
+          <div class="dir-tab active" id="dir-tab-0" onclick="selectSchedDir(0)">↗ Ida</div>
+          <div class="dir-tab" id="dir-tab-1" onclick="selectSchedDir(1)">↙ Volta</div>
+        </div>
+        <div class="stations-editor">
+          <div class="stations-editor-label">Nomes das Estações (ordem da ida)</div>
+          <div class="stations-list" id="stations-list"></div>
+        </div>
+        <div class="schedule-editor-wrap">
+          <table class="schedule-editor-table">
+            <thead id="sched-editor-thead"></thead>
+            <tbody id="sched-editor-tbody"></tbody>
+          </table>
+        </div>
+        <button class="add-trip-btn" onclick="addTrip()">＋ Adicionar viagem</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="reset-btn" onclick="resetToDefault()">↺ Restaurar padrão</button>
+          <button class="save-btn" onclick="saveSchedules()">💾 Salvar Horários</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>📢</span><h2>Mural de Avisos</h2></div>
+      <div class="card-body">
+        <div class="comment-form-admin">
+          <textarea class="comment-textarea" id="admin-comment" rows="2" placeholder="Postar aviso como ADMIN (destacado em amarelo)..."></textarea>
+          <button class="comment-post-btn" onclick="postAdminComment()">★ Postar</button>
+        </div>
+        <div class="comments-list" id="admin-comments-list">
+          <div class="empty-msg">Carregando avisos...</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL    = 'https://fvuzlemkhpfoxjkjcnih.supabase.co';
+const SUPABASE_KEY    = 'sb_publishable_hv_CGrOu6sRCyAveyzN6TA_ckEZRuCm';
+const ADMIN_PASSWORD  = 'batata';
+const COMMENT_LIFETIME_HOURS = 24;
+
+const SB = {
+  'apikey': SUPABASE_KEY,
+  'Authorization': `Bearer ${SUPABASE_KEY}`,
+  'Content-Type': 'application/json',
+  'Prefer': 'return=representation'
+};
+
+const STATUS_MAP = {
+  green:  { color: '#1a7a3c', label: 'No horário' },
+  yellow: { color: '#f5c842', label: 'Leve atraso' },
+  red:    { color: '#e03c3c', label: 'Muito atrasado' },
+  black:  { color: '#555',    label: 'Fora de operação' }
+};
+
+const DEFAULT_SCHEDULES = {
+  sul: {
+    stations: ['COHAB II','Dom Expedito','Blvd Duarte','C. dos Velhos','Dom José','Sumaré'],
+    directions: [
+      [
+        ['05:52','05:54','05:57','06:02','06:06','06:12'],
+        ['06:40','06:42','06:45','06:50','06:54','07:00'],
+        ['07:28','07:30','07:33','07:38','07:42','07:48'],
+        ['08:16','08:18','08:21','08:26','08:30','08:36'],
+        ['09:19','09:21','09:24','09:29','09:33','09:39'],
+        ['10:07','10:09','10:12','10:17','10:21','10:27'],
+        ['10:55','10:57','11:00','11:05','11:09','11:15'],
+        ['11:43','11:45','11:48','11:53','11:57','12:03'],
+        ['12:31','12:33','12:36','12:41','12:45','12:51'],
+        ['13:19','13:21','13:24','13:29','13:33','13:39'],
+        ['14:22','14:24','14:27','14:32','14:36','14:42'],
+        ['15:10','15:12','15:15','15:20','15:24','15:30'],
+        ['15:58','16:00','16:03','16:08','16:12','16:18'],
+        ['16:46','16:48','16:51','16:56','17:00','17:06'],
+        ['17:34','17:36','17:39','17:44','17:48','17:54'],
+        ['18:22','18:24','18:27','18:32','18:36','18:42'],
+        ['19:10','19:12','19:15','19:20','19:24','19:30'],
+        ['19:58','20:00','20:03','20:08','20:12','20:18'],
+        ['21:01','21:03','21:06','21:11','21:15','21:21'],
+        ['21:49','21:51','21:54','21:59','22:03','22:09'],
+        ['22:37','22:39','22:42','22:47','22:51','22:57'],
+      ],
+      [
+        ['05:30','05:35','05:40','05:43','05:46','05:49'],
+        ['06:18','06:23','06:28','06:31','06:34','06:37'],
+        ['07:06','07:11','07:16','07:19','07:22','07:25'],
+        ['07:54','07:59','08:04','08:07','08:10','08:13'],
+        ['08:57','09:02','09:07','09:10','09:13','09:16'],
+        ['09:45','09:50','09:55','09:58','10:01','10:04'],
+        ['10:33','10:38','10:43','10:46','10:49','10:52'],
+        ['11:21','11:26','11:31','11:34','11:37','11:40'],
+        ['12:09','12:14','12:19','12:22','12:25','12:28'],
+        ['12:57','13:02','13:07','13:10','13:13','13:16'],
+        ['14:00','14:05','14:10','14:13','14:16','14:19'],
+        ['14:48','14:53','14:58','15:01','15:04','15:07'],
+        ['15:36','15:41','15:46','15:49','15:52','15:55'],
+        ['16:24','16:29','16:34','16:37','16:40','16:43'],
+        ['17:12','17:17','17:22','17:25','17:28','17:31'],
+        ['18:00','18:05','18:10','18:13','18:16','18:19'],
+        ['18:48','18:53','18:58','19:01','19:04','19:07'],
+        ['19:36','19:41','19:46','19:49','19:52','19:55'],
+        ['20:39','20:44','20:49','20:52','20:55','20:58'],
+        ['21:27','21:32','21:37','21:40','21:43','21:46'],
+        ['22:15','22:20','22:25','22:28','22:31','22:34'],
+      ]
+    ]
+  },
+  norte: {
+    stations: ['COHAB III','J. Euclides','Junco','C. dos Velhos','A. Brasilia','Grendene','N. Recanto'],
+    directions: [
+      [
+        ['05:27','05:30','05:33','05:40','05:44','05:47','05:49'],
+        ['06:15','06:18','06:21','06:28','06:32','06:35','06:37'],
+        ['07:03','07:06','07:09','07:16','07:20','07:23','07:25'],
+        ['07:51','07:54','07:57','08:04','08:08','08:11','08:13'],
+        ['08:54','08:57','09:00','09:07','09:11','09:14','09:16'],
+        ['09:42','09:45','09:48','09:55','09:59','10:02','10:04'],
+        ['10:30','10:33','10:36','10:43','10:47','10:50','10:52'],
+        ['11:18','11:21','11:24','11:31','11:35','11:38','11:40'],
+        ['12:06','12:09','12:12','12:19','12:23','12:26','12:28'],
+        ['12:54','12:57','13:00','13:07','13:11','13:14','13:16'],
+        ['13:57','14:00','14:03','14:10','14:14','14:17','14:19'],
+        ['14:45','14:48','14:51','14:58','15:02','15:05','15:07'],
+        ['15:33','15:36','15:39','15:46','15:50','15:53','15:55'],
+        ['16:21','16:24','16:27','16:34','16:38','16:41','16:43'],
+        ['17:09','17:12','17:15','17:22','17:26','17:29','17:31'],
+        ['17:57','18:00','18:03','18:10','18:14','18:17','18:19'],
+        ['18:45','18:48','18:51','18:58','19:02','19:05','19:07'],
+        ['19:33','19:36','19:39','19:46','19:50','19:53','19:55'],
+        ['20:36','20:39','20:42','20:49','20:53','20:56','20:58'],
+        ['21:24','21:27','21:30','21:37','21:41','21:44','21:46'],
+        ['22:12','22:15','22:18','22:25','22:29','22:32','22:34'],
+        ['23:00','23:03','23:06','23:13','23:17','23:20','23:22'],
+      ],
+      [
+        ['05:51','05:53','05:56','06:02','06:07','06:10','06:13'],
+        ['06:39','06:41','06:44','06:50','06:55','06:58','07:01'],
+        ['07:27','07:29','07:32','07:38','07:43','07:46','07:49'],
+        ['08:15','08:17','08:20','08:26','08:31','08:34','08:37'],
+        ['09:18','09:20','09:23','09:29','09:34','09:37','09:40'],
+        ['10:06','10:08','10:11','10:17','10:22','10:25','10:28'],
+        ['10:54','10:56','10:59','11:05','11:10','11:13','11:16'],
+        ['11:42','11:44','11:47','11:53','11:58','12:01','12:04'],
+        ['12:30','12:32','12:35','12:41','12:46','12:49','12:52'],
+        ['13:18','13:20','13:23','13:29','13:34','13:37','13:40'],
+        ['14:21','14:23','14:26','14:32','14:37','14:40','14:43'],
+        ['15:09','15:11','15:14','15:20','15:25','15:28','15:31'],
+        ['15:57','15:59','16:02','16:08','16:13','16:16','16:19'],
+        ['16:45','16:47','16:50','16:56','17:01','17:04','17:07'],
+        ['17:33','17:35','17:38','17:44','17:49','17:52','17:55'],
+        ['18:21','18:23','18:26','18:32','18:37','18:40','18:43'],
+        ['19:09','19:11','19:14','19:20','19:25','19:28','19:31'],
+        ['19:57','19:59','20:02','20:08','20:13','20:16','20:19'],
+        ['21:00','21:02','21:05','21:11','21:16','21:19','21:22'],
+        ['21:48','21:50','21:53','21:59','22:04','22:07','22:10'],
+        ['22:36','22:38','22:41','22:47','22:52','22:55','22:58'],
+      ]
+    ]
+  }
+};
+
+let selectedStatus  = 'green';
+let activeStatusLine = 'sul';
+let statusData = { sul: 'green', norte: 'green' }; // armazena status de cada linha
+let delayData  = { sul: 0, norte: 0 };             // AJUSTE: atraso manual por linha
+let activeReportsLine = 'sul';                     // AJUSTE: linha ativa no painel de reportes
+let linksData       = [];
+let schedules       = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
+let activeSchedLine = 'sul';
+let activeSchedDir  = 0;
+
+// ── LOGIN ──
+function doLogin() {
+  if (document.getElementById('login-input').value === ADMIN_PASSWORD) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('admin-screen').style.display = 'block';
+    initAdmin();
+  } else {
+    document.getElementById('login-error').style.display = 'block';
+    document.getElementById('login-input').value = '';
+  }
+}
+function doLogout() {
+  document.getElementById('admin-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-input').value = '';
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  document.getElementById('stat-time').textContent =
+    now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+// ── STATUS (por linha) ──
+async function loadStatus() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/status`, { headers: SB });
+    const data = await r.json();
+    if (data && data.length > 0) {
+      // Procura status por linha
+      data.forEach(item => {
+        if (item.line === 'sul') statusData.sul = item.color;
+        if (item.line === 'norte') statusData.norte = item.color;
+      });
+    }
+  } catch(e) {}
+  applyStatusToUI();
+}
+
+function applyStatusToUI() {
+  const currentColor = statusData[activeStatusLine] || 'green';
+  const s = STATUS_MAP[currentColor];
+  selectedStatus = currentColor;
+  document.getElementById('current-status-dot').style.cssText = `width:12px;height:12px;border-radius:50%;background:${s.color}`;
+  document.getElementById('current-status-text').textContent = `Status atual (${activeStatusLine === 'sul' ? 'Linha Sul' : 'Linha Norte'}): ${s.label}`;
+  // Atualiza visão geral com ícone combinado (exibe status da linha ativa como referência)
+  document.getElementById('stat-status-val').textContent = `${activeStatusLine === 'sul' ? '🟢' : '🔵'} ${s.label.substring(0,10)}`;
+  // Marca opção selecionada
+  document.querySelectorAll('.status-opt').forEach(el => el.classList.toggle('selected', el.dataset.color === currentColor));
+}
+
+function selectStatusLine(line, el) {
+  activeStatusLine = line;
+  el.parentElement.querySelectorAll('.status-line-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  applyStatusToUI();
+  applyDelayToUI();
+}
+
+function selectStatus(el) {
+  document.querySelectorAll('.status-opt').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedStatus = el.dataset.color;
+}
+
+async function saveStatus() {
+  const line = activeStatusLine;
+  const color = selectedStatus;
+  // Upsert no Supabase (supondo tabela status com chave composta id+line, ou linha única)
+  // Verifica se existe registro para essa linha
+  const check = await fetch(`${SUPABASE_URL}/rest/v1/status?line=eq.${line}`, { headers: SB });
+  const existing = await check.json();
+  if (existing && existing.length > 0) {
+    await fetch(`${SUPABASE_URL}/rest/v1/status?line=eq.${line}`, {
+      method: 'PATCH', headers: SB,
+      body: JSON.stringify({ color, updated_at: new Date().toISOString() })
+    });
+  } else {
+    await fetch(`${SUPABASE_URL}/rest/v1/status`, {
+      method: 'POST', headers: SB,
+      body: JSON.stringify({ line, color, updated_at: new Date().toISOString() })
+    });
+  }
+  statusData[line] = color;
+  applyStatusToUI();
+  showToast(`Status da ${line === 'sul' ? 'Linha Sul' : 'Linha Norte'} atualizado!`);
+}
+
+// ── ATRASO MANUAL (por linha, reseta sozinho à meia-noite) ──
+async function loadDelays() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/delays`, { headers: SB });
+    const data = await r.json();
+    const todayStr = new Date().toDateString();
+    if (data && data.length > 0) {
+      data.forEach(item => {
+        const isToday = item.updated_at && new Date(item.updated_at).toDateString() === todayStr;
+        const minutes = isToday ? (item.minutes || 0) : 0;
+        if (item.line === 'sul')   delayData.sul   = minutes;
+        if (item.line === 'norte') delayData.norte = minutes;
+      });
+    }
+  } catch(e) {}
+  applyDelayToUI();
+}
+
+function applyDelayToUI() {
+  document.getElementById('delay-line-label').textContent = activeStatusLine === 'sul' ? 'Linha Sul' : 'Linha Norte';
+  document.getElementById('delay-input').value = delayData[activeStatusLine] || 0;
+  document.getElementById('delay-hint').textContent = (delayData[activeStatusLine] || 0) > 0
+    ? 'O atraso reseta automaticamente à meia-noite.'
+    : 'Sem atraso reportado para esta linha.';
+}
+
+async function saveDelay() {
+  const line = activeStatusLine;
+  const minutes = Math.max(0, parseInt(document.getElementById('delay-input').value, 10) || 0);
+  try {
+    const check = await fetch(`${SUPABASE_URL}/rest/v1/delays?line=eq.${line}`, { headers: SB });
+    const existing = await check.json();
+    if (existing && existing.length > 0) {
+      await fetch(`${SUPABASE_URL}/rest/v1/delays?line=eq.${line}`, {
+        method: 'PATCH', headers: SB,
+        body: JSON.stringify({ minutes, updated_at: new Date().toISOString() })
+      });
+    } else {
+      await fetch(`${SUPABASE_URL}/rest/v1/delays`, {
+        method: 'POST', headers: SB,
+        body: JSON.stringify({ line, minutes, updated_at: new Date().toISOString() })
+      });
+    }
+    delayData[line] = minutes;
+    applyDelayToUI();
+    showToast(`Atraso da ${line === 'sul' ? 'Linha Sul' : 'Linha Norte'} salvo!`);
+  } catch(e) { showToast('Erro ao salvar atraso.'); }
+}
+
+function clearDelay() {
+  document.getElementById('delay-input').value = 0;
+  saveDelay();
+}
+
+// ── REPORTES DA COMUNIDADE (leitura/moderação) ──
+function selectReportsLine(line, el) {
+  activeReportsLine = line;
+  const tabs = el.parentElement.querySelectorAll('.status-line-tab');
+  tabs.forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  loadCommunityReportsList();
+}
+
+let verifiedReporters = new Set(); // AJUSTE: ids de reporters já verificados pelo admin
+
+async function loadVerifiedReporters() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/verified_reporters?select=reporter_id`, { headers: SB });
+    const data = await r.json();
+    verifiedReporters = new Set((data || []).map(v => v.reporter_id));
+  } catch(e) {}
+}
+
+async function toggleVerifyReporter(reporterId, reporterName) {
+  if (!reporterId) return;
+  try {
+    if (verifiedReporters.has(reporterId)) {
+      await fetch(`${SUPABASE_URL}/rest/v1/verified_reporters?reporter_id=eq.${encodeURIComponent(reporterId)}`, { method: 'DELETE', headers: SB });
+      verifiedReporters.delete(reporterId);
+      showToast(`Selo removido de ${reporterName || 'anônimo'}.`);
+    } else {
+      await fetch(`${SUPABASE_URL}/rest/v1/verified_reporters`, {
+        method: 'POST', headers: SB,
+        body: JSON.stringify({ reporter_id: reporterId, name: reporterName || null, verified_at: new Date().toISOString() })
+      });
+      verifiedReporters.add(reporterId);
+      showToast(`${reporterName || 'Reportante'} verificado! ✅`);
+    }
+    await loadCommunityReportsList();
+  } catch(e) { showToast('Erro ao atualizar selo.'); }
+}
+
+async function loadCommunityReportsList() {
+  const list = document.getElementById('community-reports-list');
+  list.innerHTML = '<div class="empty-msg">Carregando reportes...</div>';
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?line=eq.${activeReportsLine}&order=reported_at.desc&limit=20`, { headers: SB });
+    const data = await r.json();
+    if (!data || data.length === 0) {
+      list.innerHTML = '<div class="empty-msg">Nenhum reporte da comunidade ainda.</div>';
+      return;
+    }
+    list.innerHTML = data.map(rep => {
+      const isVerified = rep.reporter_id && verifiedReporters.has(rep.reporter_id);
+      const dirLabel = rep.dir === 1 ? '↩' : (rep.dir === 0 ? '↪' : '');
+      const userLabel = rep.reporter_seq ? 'Usuário #' + String(rep.reporter_seq).padStart(3, '0') : 'anônimo';
+      const verifyBtn = rep.reporter_id
+        ? `<button class="verify-btn ${isVerified?'verified':''}" onclick="toggleVerifyReporter('${rep.reporter_id.replace(/'/g,"\\'")}','${(rep.reporter_name||'').replace(/'/g,"\\'")}')">${isVerified ? '✅ Verificado' : 'Dar selo'}</button>`
+        : '';
+      return `
+      <div class="comment-item">
+        <div class="comment-content">
+          <div class="comment-meta">
+            <span class="comment-author">📍 ${dirLabel} ${escapeHtml(rep.station)}</span>
+            <span class="comment-author">· ${escapeHtml(userLabel)}${isVerified ? ' ✅' : ''}</span>
+            ${rep.reporter_name ? `<span class="comment-author reporter-nickname">(apelido: ${escapeHtml(rep.reporter_name)})</span>` : ''}
+            <span class="comment-time">${timeAgo(rep.reported_at)}</span>
+          </div>
+          ${rep.comment ? `<div class="comment-text">💬 ${escapeHtml(rep.comment)}</div>` : ''}
+          ${verifyBtn}
+        </div>
+      </div>
+    `; }).join('');
+  } catch(e) { list.innerHTML = '<div class="empty-msg">Erro ao carregar reportes.</div>'; }
+}
+
+async function clearCommunityReports() {
+  if (!confirm('Apagar todos os reportes da comunidade para a ' + (activeReportsLine === 'sul' ? 'Linha Sul' : 'Linha Norte') + '?')) return;
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/community_reports?line=eq.${activeReportsLine}`, { method: 'DELETE', headers: SB });
+    await loadCommunityReportsList();
+    showToast('Reportes removidos.');
+  } catch(e) { showToast('Erro ao limpar reportes.'); }
+}
+
+// ── LINKS ──
+async function loadLinks() {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/links?order=id`, { headers: SB });
+  linksData = await r.json();
+  renderLinksEditor();
+}
+function renderLinksEditor() {
+  const icons  = ['📸','💬','📢'];
+  const labels = ['Instagram','Comunidade','Canal'];
+  document.getElementById('links-editor').innerHTML = linksData.map((link, i) => `
+    <div class="link-row">
+      <div class="link-icon-label">${icons[i] || '🔗'}</div>
+      <input class="link-name-input" id="link-name-${link.id}" value="${escapeAttr(link.name || labels[i] || '')}" placeholder="${labels[i] || 'Nome'}" />
+      <input class="link-url-input"  id="link-url-${link.id}"  value="${escapeAttr(link.url || '')}" placeholder="https://..." />
+    </div>
+  `).join('');
+}
+async function saveLinks() {
+  for (const link of linksData) {
+    const name = document.getElementById(`link-name-${link.id}`).value.trim();
+    const url  = document.getElementById(`link-url-${link.id}`).value.trim();
+    await fetch(`${SUPABASE_URL}/rest/v1/links?id=eq.${link.id}`, {
+      method: 'PATCH', headers: SB, body: JSON.stringify({ name, url })
+    });
+  }
+  showToast('Links salvos!');
+  await loadLinks();
+}
+
+// ── HORÁRIOS EDITOR ──
+async function loadSchedules() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/schedules?id=eq.1`, { headers: SB });
+    const d = await r.json();
+    if (d && d[0] && d[0].data) schedules = d[0].data;
+  } catch(e) {}
+  renderScheduleEditor();
+}
+function selectSchedLine(line, el) {
+  activeSchedLine = line; activeSchedDir = 0;
+  document.querySelectorAll('.sched-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('dir-tab-0').classList.add('active');
+  document.getElementById('dir-tab-1').classList.remove('active');
+  renderScheduleEditor();
+}
+function selectSchedDir(dir) {
+  activeSchedDir = dir;
+  document.getElementById('dir-tab-0').classList.toggle('active', dir === 0);
+  document.getElementById('dir-tab-1').classList.toggle('active', dir === 1);
+  renderScheduleEditor();
+}
+function renderScheduleEditor() {
+  const data     = schedules[activeSchedLine];
+  const stations = data.stations;
+  const trips    = data.directions[activeSchedDir];
+  const displaySt = activeSchedDir === 0 ? stations : [...stations].reverse();
+
+  document.getElementById('stations-list').innerHTML = stations.map((name, i) =>
+    `<input class="station-input" id="station-${i}" value="${escapeAttr(name)}" placeholder="Estacao ${i+1}" />`
+  ).join('');
+
+  document.getElementById('sched-editor-thead').innerHTML =
+    `<tr><th>#</th>${displaySt.map(s => `<th>${s}</th>`).join('')}<th></th></tr>`;
+
+  document.getElementById('sched-editor-tbody').innerHTML = trips.map((trip, i) => {
+    const cells = activeSchedDir === 0 ? trip : [...trip].reverse();
+    return `<tr>
+      <td class="trip-row-num">${i+1}</td>
+      ${cells.map((t, ci) => {
+        const realIdx = activeSchedDir === 0 ? ci : (trip.length-1-ci);
+        return `<td><input class="time-input" id="t-${i}-${realIdx}" value="${t}" maxlength="5" /></td>`;
+      }).join('')}
+      <td><button class="del-trip-btn" onclick="deleteTrip(${i})" title="Remover">x</button></td>
+    </tr>`;
+  }).join('');
+}
+function readEditorToMemory() {
+  const data   = schedules[activeSchedLine];
+  const trips  = data.directions[activeSchedDir];
+  data.stations.forEach((_, i) => {
+    const el = document.getElementById(`station-${i}`);
+    if (el) data.stations[i] = el.value.trim();
+  });
+  trips.forEach((trip, i) => {
+    trip.forEach((_, j) => {
+      const el = document.getElementById(`t-${i}-${j}`);
+      if (el) trips[i][j] = el.value.trim();
+    });
+  });
+}
+function addTrip() {
+  readEditorToMemory();
+  const data  = schedules[activeSchedLine];
+  const trips = data.directions[activeSchedDir];
+  trips.push(Array(data.stations.length).fill('--:--'));
+  renderScheduleEditor();
+}
+function deleteTrip(idx) {
+  readEditorToMemory();
+  const trips = schedules[activeSchedLine].directions[activeSchedDir];
+  if (trips.length <= 1) { showToast('Minimo de 1 viagem.'); return; }
+  trips.splice(idx, 1);
+  renderScheduleEditor();
+}
+function resetToDefault() {
+  if (!confirm('Restaurar horarios padrao da ' + (activeSchedLine === 'sul' ? 'Linha Sul' : 'Linha Norte') + '?')) return;
+  schedules[activeSchedLine] = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES[activeSchedLine]));
+  renderScheduleEditor();
+  showToast('Horarios restaurados!');
+}
+async function saveSchedules() {
+  readEditorToMemory();
+  try {
+    const check    = await fetch(`${SUPABASE_URL}/rest/v1/schedules?id=eq.1`, { headers: SB });
+    const existing = await check.json();
+    if (existing && existing.length > 0) {
+      await fetch(`${SUPABASE_URL}/rest/v1/schedules?id=eq.1`, {
+        method: 'PATCH', headers: SB,
+        body: JSON.stringify({ data: schedules, updated_at: new Date().toISOString() })
+      });
+    } else {
+      await fetch(`${SUPABASE_URL}/rest/v1/schedules`, {
+        method: 'POST', headers: SB,
+        body: JSON.stringify({ id: 1, data: schedules, updated_at: new Date().toISOString() })
+      });
+    }
+    showToast('Horarios salvos!');
+    renderScheduleEditor();
+  } catch(e) { showToast('Erro ao salvar horarios.'); }
+}
+
+// ── MURAL ──
+function timeAgo(iso) {
+  const d = Math.floor((Date.now()-new Date(iso))/60000);
+  if (d<1)  return 'agora mesmo';
+  if (d<60) return `${d} min atras`;
+  return `${Math.floor(d/60)}h atras`;
+}
+async function loadComments() {
+  const cutoff = new Date(Date.now()-COMMENT_LIFETIME_HOURS*3600000).toISOString();
+  await fetch(`${SUPABASE_URL}/rest/v1/comments?created_at=lt.${cutoff}`, { method:'DELETE', headers: SB });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/comments?order=created_at.desc&limit=30`, { headers: SB });
+  const data = await r.json();
+  renderComments(data);
+  document.getElementById('stat-comments').textContent = data ? data.length : 0;
+}
+function renderComments(comments) {
+  const list = document.getElementById('admin-comments-list');
+  if (!comments || comments.length === 0) { list.innerHTML='<div class="empty-msg">Nenhum aviso no mural.</div>'; return; }
+  const lt = COMMENT_LIFETIME_HOURS*3600000;
+  list.innerHTML = comments.map(c => {
+    const pct = Math.max(0, Math.min(100, 100-(Date.now()-new Date(c.created_at).getTime())/lt*100));
+    return `<div class="comment-item ${c.is_admin?'is-admin':''}">
+      <div class="comment-content">
+        <div class="comment-meta">
+          <span class="comment-author ${c.is_admin?'admin':''}">${c.is_admin?'Admin':'Usuario'}</span>
+          ${c.is_admin?'<span class="admin-badge">ADMIN</span>':''}
+          <span class="comment-time">${timeAgo(c.created_at)}</span>
+        </div>
+        <div class="comment-text">${escapeHtml(c.text)}</div>
+        <div class="expires-bar"><div class="expires-fill" style="width:${pct}%"></div></div>
+      </div>
+      <button class="del-btn" onclick="deleteComment('${c.id}')">x</button>
+    </div>`;
+  }).join('');
+}
+async function postAdminComment() {
+  const input = document.getElementById('admin-comment');
+  const text  = input.value.trim();
+  if (!text) return;
+  input.disabled = true;
+  await fetch(`${SUPABASE_URL}/rest/v1/comments`, { method:'POST', headers: SB, body: JSON.stringify({text, is_admin:true}) });
+  input.value = ''; input.disabled = false;
+  await loadComments();
+  showToast('Aviso postado!');
+}
+async function deleteComment(id) {
+  await fetch(`${SUPABASE_URL}/rest/v1/comments?id=eq.${id}`, { method:'DELETE', headers: SB });
+  await loadComments();
+  showToast('Aviso removido.');
+}
+
+// ── HELPERS ──
+function escapeHtml(t)  { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escapeAttr(t)  { return String(t).replace(/"/g,'&quot;'); }
+
+// ── INIT ──
+async function initAdmin() {
+  await Promise.all([loadStatus(), loadLinks(), loadComments(), loadSchedules(), loadDelays(), loadVerifiedReporters()]);
+  await loadCommunityReportsList();
+  updateClock();
+  setInterval(updateClock,   1000);
+  setInterval(loadComments,  60000);
+}
+</script>
+</body>
+</html>

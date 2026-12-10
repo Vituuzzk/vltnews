@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VLT NEWS – Sobral</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --green:  #1a7a3c;
+      --green2: #23a455;
+      --dark:   #0d0d0d;
+      --panel:  #141414;
+      --card:   #1a1a1a;
+      --border: #2a2a2a;
+      --text:   #e8e8e8;
+      --muted:  #888;
+      --yellow: #f5c842;
+      --red:    #e03c3c;
+      --amber:  #f0922b;
+      --track:  #2a2a2a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--dark); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+
+    header {
+      background: var(--panel);
+      border-bottom: 2px solid var(--green);
+      padding: 18px 24px;
+      display: flex; align-items: center; gap: 16px;
+    }
+    .logo-icon { width: 48px; height: 48px; flex-shrink: 0; }
+    .logo-text { display: flex; flex-direction: column; }
+    .logo-text span:first-child { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 3px; color: var(--green2); line-height: 1; }
+    .logo-text span:last-child  { font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+
+    .header-status {
+      margin-left: auto; display: flex; align-items: center; gap: 10px;
+      cursor: pointer; background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 14px; transition: border-color .2s;
+    }
+    .header-status:hover { border-color: var(--green); }
+    #status-dot { width: 14px; height: 14px; border-radius: 50%; background: #1a7a3c; box-shadow: 0 0 8px #1a7a3c; flex-shrink: 0; }
+    #status-label { font-size: 0.8rem; font-weight: 600; letter-spacing: .5px; }
+
+    main { max-width: 700px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 20px; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .card-header {
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 12px 18px; display: flex; align-items: center; gap: 10px;
+    }
+    .card-header h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; letter-spacing: 2px; color: var(--green2); }
+    .card-header .badge { font-size: 0.65rem; background: var(--green); color: #fff; padding: 2px 8px; border-radius: 20px; letter-spacing: 1px; text-transform: uppercase; margin-left: auto; }
+    .badge.live { background: var(--red); animation: livepulse 1.5s infinite; }
+    @keyframes livepulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(224,60,60,.5); }
+      50%      { box-shadow: 0 0 0 5px rgba(224,60,60,0); }
+    }
+
+    /* ── TRACKER ── */
+    .tracker-body { padding: 20px 18px; }
+
+    .line-selector { display: flex; gap: 8px; margin-bottom: 20px; }
+    .line-btn {
+      flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--panel); color: var(--muted); font-family: 'Inter', sans-serif;
+      font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all .2s; text-align: center;
+    }
+    .line-btn.active { border-color: var(--green); color: var(--green2); background: rgba(26,122,60,.12); }
+
+    /* AJUSTE: indicador de status da linha no tracker */
+    .tracker-status-indicator {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 12px;
+      font-size: 0.75rem; color: var(--muted);
+    }
+    .tracker-status-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    /* AJUSTE: seletor Oficial / Comunidade */
+    .mode-selector { display: flex; gap: 8px; margin-bottom: 14px; }
+    .mode-btn {
+      flex: 1; padding: 8px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--panel); color: var(--muted); font-family: 'Inter', sans-serif;
+      font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all .2s; text-align: center;
+    }
+    .mode-btn.active { border-color: var(--amber); color: var(--amber); background: rgba(240,146,43,.1); }
+
+    .report-section { margin-top: 4px; }
+    .dir-selector { display: flex; gap: 8px; margin-bottom: 4px; }
+    .dir-btn {
+      flex: 1; padding: 10px 8px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--panel); color: var(--muted); font-family: 'Inter', sans-serif;
+      font-size: 0.72rem; font-weight: 600; cursor: pointer; transition: all .2s; text-align: center;
+    }
+    .dir-btn.active { border-color: var(--green); color: var(--green2); background: rgba(26,122,60,.12); }
+    .report-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .report-btn {
+      padding: 8px 12px; border: 1px solid var(--border); border-radius: 20px;
+      background: var(--panel); color: var(--text); font-family: 'Inter', sans-serif;
+      font-size: 0.75rem; cursor: pointer; transition: all .2s;
+    }
+    .report-btn:hover { border-color: var(--green); color: var(--green2); }
+    .report-btn.active { border-color: var(--green); color: var(--green2); background: rgba(26,122,60,.15); }
+    .verified-badge { font-size: 0.75em; }
+    .report-comment { margin-top: 8px; font-size: 0.78rem; color: var(--text); font-style: italic; background: var(--panel); border-left: 2px solid var(--green); padding: 8px 10px; border-radius: 6px; }
+
+    .tracker-disclaimer {
+      margin-top: 16px; font-size: 0.65rem; color: var(--muted); text-align: center;
+      line-height: 1.4; border-top: 1px dashed var(--border); padding-top: 10px;
+    }
+
+    /* AJUSTE: toast global de feedback (sobrevive ao re-render do rastreador) */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--green); color: #fff; padding: 12px 24px; border-radius: 30px;
+      font-weight: 700; font-size: 0.85rem; transition: transform .3s; z-index: 999;
+      white-space: nowrap; max-width: 90vw; text-align: center;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.error { background: var(--red); }
+
+    /* Track */
+    .track-outer {
+      position: relative;
+      margin: 40px 0 44px;
+    }
+    .track-rail {
+      position: absolute; top: 7px; left: 0; right: 0;
+      height: 4px; background: var(--track); border-radius: 2px;
+    }
+    .track-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), var(--green2));
+      border-radius: 2px; transition: width .8s ease;
+    }
+    .vlt-icon {
+      position: absolute;
+      top: -22px;
+      font-size: 1.4rem;
+      transform: translateX(-50%);
+      transition: left .8s ease;
+      z-index: 2;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,.6));
+    }
+    .stations-row {
+      display: flex; justify-content: space-between; position: relative;
+    }
+    .station-dot { display: flex; flex-direction: column; align-items: center; position: relative; }
+    .dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--track); border: 2px solid var(--border);
+      transition: all .4s; position: relative; z-index: 1;
+    }
+    .dot.passed  { background: var(--green); border-color: var(--green2); }
+    .dot.current {
+      width: 20px;
+      height: 20px;
+      margin-top: -3px;
+      background: var(--yellow);
+      border-color: #fff;
+      box-shadow: 0 0 12px var(--yellow);
+      animation: pulseBig 1s infinite;
+    }
+    @keyframes pulseBig {
+      0%,100% { box-shadow: 0 0 6px var(--yellow), 0 0 0 4px rgba(245,200,66,0.3); }
+      50%      { box-shadow: 0 0 18px var(--yellow), 0 0 0 8px rgba(245,200,66,0); }
+    }
+    .station-name {
+      position: absolute; top: 20px;
+      font-size: 0.58rem; color: var(--muted); text-align: center;
+      width: 54px; left: 50%; transform: translateX(-50%);
+      line-height: 1.3;
+    }
+    .station-name.cur { color: var(--yellow); font-weight: 700; }
+
+    .direction-label {
+      font-size: 0.7rem; color: var(--muted); text-align: center;
+      margin-top: 4px; letter-spacing: .5px;
+    }
+
+    .tracker-info { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .info-box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .info-box .label { font-size: 0.65rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+    .info-box .value { font-family: 'Roboto Mono', monospace; font-size: 1rem; font-weight: 600; color: var(--green2); }
+    .info-box .value.small { font-size: 0.85rem; }
+
+    .no-trip { text-align: center; padding: 30px; color: var(--muted); font-size: 0.9rem; }
+
+    /* ── LINKS ── */
+    .links-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .link-btn {
+      display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+      border: 1px solid var(--border); border-radius: 10px; background: var(--panel);
+      color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.9rem; transition: all .2s;
+    }
+    .link-btn:hover { border-color: var(--green); background: rgba(26,122,60,.1); transform: translateX(4px); }
+    .link-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+    .link-icon.inst { background: #4a1a3a; }
+    .link-icon.wpp  { background: #1a4d2a; }
+    .link-icon.chan { background: #1a2a4a; }
+    .link-arrow { margin-left: auto; color: var(--muted); font-size: 0.8rem; }
+
+    /* ── MURAL ── */
+    .comments-body { padding: 16px; }
+    .comment-form { display: flex; gap: 8px; margin-bottom: 16px; }
+    .comment-input {
+      flex: 1; background: var(--panel); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 14px; border-radius: 8px;
+      font-size: 0.85rem; font-family: 'Inter', sans-serif; resize: none; outline: none; transition: border-color .2s;
+    }
+    .comment-input:focus { border-color: var(--green); }
+    .comment-send { background: var(--green); border: none; color: #fff; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.85rem; transition: background .2s; flex-shrink: 0; }
+    .comment-send:hover { background: var(--green2); }
+    .comments-list { display: flex; flex-direction: column; gap: 8px; }
+    .comment-item { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; }
+    .comment-item.admin-comment { border-color: var(--green); background: rgba(26,122,60,.08); }
+    .comment-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; flex-shrink: 0; }
+    .comment-avatar.admin { background: var(--yellow); color: #000; }
+    .comment-content { flex: 1; }
+    .comment-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+    .comment-author { font-size: 0.72rem; font-weight: 700; color: var(--green2); }
+    .comment-author.admin { color: var(--yellow); }
+    .comment-time { font-size: 0.65rem; color: var(--muted); }
+    .admin-badge { font-size: 0.6rem; background: var(--yellow); color: #000; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+    .comment-text { font-size: 0.82rem; color: var(--text); line-height: 1.5; }
+    .expires-bar { height: 2px; background: var(--border); border-radius: 1px; margin-top: 8px; overflow: hidden; }
+    .expires-fill { height: 100%; background: var(--green); border-radius: 1px; }
+    .empty-comments { text-align: center; padding: 24px; color: var(--muted); font-size: 0.85rem; }
+
+    /* ── LINHA DO TEMPO ── */
+    .timeline-body { padding: 16px; }
+    .timeline-list { position: relative; padding-left: 24px; }
+    .timeline-list::before { content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+    .timeline-item { position: relative; padding-bottom: 18px; }
+    .timeline-item:last-child { padding-bottom: 2px; }
+    .timeline-dot { position: absolute; left: -24px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--green); border: 2px solid var(--dark); box-shadow: 0 0 0 2px var(--green); }
+    .timeline-dot.amber { background: var(--amber); box-shadow: 0 0 0 2px var(--amber); }
+    .timeline-dot.red { background: var(--red); box-shadow: 0 0 0 2px var(--red); }
+    .timeline-date { font-size: 0.68rem; color: var(--muted); font-family: 'Roboto Mono', monospace; }
+    .timeline-tag { font-size: 0.6rem; font-weight: 700; background: rgba(26,122,60,.15); color: var(--green2); padding: 1px 6px; border-radius: 4px; margin-left: 6px; text-transform: uppercase; letter-spacing: .5px; }
+    .timeline-title { font-size: 0.88rem; font-weight: 700; margin: 3px 0; line-height: 1.35; }
+    .timeline-text { font-size: 0.82rem; color: var(--text); line-height: 1.5; opacity: .9; }
+    .empty-timeline { text-align: center; padding: 24px; color: var(--muted); font-size: 0.85rem; }
+
+    /* ── HORÁRIOS ── */
+    .schedule-body { padding: 16px; }
+    .schedule-line-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .schedule-tab { flex: 1; padding: 7px; background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; text-align: center; transition: all .2s; }
+    .schedule-tab.active { border-color: var(--green); color: var(--green2); background: rgba(26,122,60,.1); }
+    .schedule-direction-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .dir-tab { flex: 1; padding: 6px; background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; font-size: 0.7rem; cursor: pointer; text-align: center; transition: all .2s; }
+    .dir-tab.active { border-color: var(--amber); color: var(--amber); }
+    .schedule-table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-family: 'Roboto Mono', monospace; font-size: 0.72rem; }
+    thead th { background: var(--panel); padding: 8px 6px; text-align: center; color: var(--green2); font-size: 0.65rem; letter-spacing: .5px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    tbody tr:nth-child(even) { background: rgba(255,255,255,.02); }
+    tbody td { padding: 7px 6px; text-align: center; color: var(--text); border-bottom: 1px solid rgba(255,255,255,.04); }
+    tbody tr.current-trip td { background: rgba(26,122,60,.15); color: var(--green2); font-weight: 700; }
+
+    /* ── MODAL ── */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; width: 90%; max-width: 360px; }
+    .modal h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 2px; color: var(--green2); margin-bottom: 16px; }
+    .modal-input { width: 100%; background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; font-family: 'Inter', sans-serif; outline: none; margin-bottom: 14px; }
+    .modal-input:focus { border-color: var(--green); }
+    .status-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .status-opt { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; transition: all .2s; background: var(--panel); }
+    .status-opt.selected { border-color: var(--green2); background: rgba(26,122,60,.15); }
+    .status-opt .sdot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .modal-actions { display: flex; gap: 8px; }
+    .btn-cancel { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.85rem; }
+    .btn-save { flex: 2; padding: 10px; border: none; border-radius: 8px; background: var(--green); color: #fff; cursor: pointer; font-weight: 700; font-size: 0.85rem; transition: background .2s; }
+    .btn-save:hover { background: var(--green2); }
+    .btn-save:disabled { background: #3a3a3a; color: var(--muted); cursor: not-allowed; }
+    .modal-error { font-size: 0.78rem; color: var(--red); margin-bottom: 10px; display: none; }
+
+    /* AJUSTE: changelog */
+    .changelog-item { border-bottom: 1px solid var(--border); padding: 12px 0; }
+    .changelog-item:last-child { border-bottom: none; }
+    .changelog-version { font-weight: 700; color: var(--green2); font-size: 0.85rem; }
+    .changelog-date { color: var(--muted); font-size: 0.72rem; margin-left: 6px; }
+    .changelog-item ul { margin: 6px 0 0 18px; padding: 0; }
+    .changelog-item li { font-size: 0.8rem; color: var(--text); margin-bottom: 4px; line-height: 1.4; }
+
+    footer { text-align: center; padding: 20px; color: var(--muted); font-size: 0.7rem; border-top: 1px solid var(--border); }
+
+    @media (max-width: 420px) {
+      .logo-text span:first-child { font-size: 1.6rem; }
+      .station-name { font-size: 0.5rem; width: 42px; }
+    }
+    .dot { width: 16px; height: 16px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg class="logo-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="16" width="40" height="18" rx="4" fill="#1a7a3c"/>
+    <rect x="8" y="20" width="8" height="6" rx="1" fill="#0d0d0d" opacity=".6"/>
+    <rect x="20" y="20" width="8" height="6" rx="1" fill="#0d0d0d" opacity=".6"/>
+    <rect x="32" y="20" width="8" height="6" rx="1" fill="#0d0d0d" opacity=".6"/>
+    <rect x="2" y="30" width="44" height="4" rx="2" fill="#23a455"/>
+    <circle cx="13" cy="36" r="4" fill="#141414" stroke="#23a455" stroke-width="2"/>
+    <circle cx="35" cy="36" r="4" fill="#141414" stroke="#23a455" stroke-width="2"/>
+    <rect x="10" y="12" width="6" height="6" rx="1" fill="#23a455" opacity=".5"/>
+    <rect x="20" y="10" width="8" height="8" rx="1" fill="#23a455" opacity=".7"/>
+    <rect x="32" y="12" width="6" height="6" rx="1" fill="#23a455" opacity=".5"/>
+  </svg>
+  <div class="logo-text">
+    <span>VLT NEWS</span>
+    <span>Sobral · CE</span>
+  </div>
+  <div class="header-status" onclick="openStatusModal()">
+    <div id="status-dot"></div>
+    <span id="status-label">Carregando...</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- TRACKER -->
+  <div class="card">
+    <div class="card-header">
+      <span>🚃</span>
+      <h2>Rastreador</h2>
+      <span class="badge live" id="tracker-badge">● AO VIVO</span>
+    </div>
+    <div class="tracker-body">
+      <div class="line-selector">
+        <button class="line-btn active" onclick="selectTrackerLine('sul', this)">
+          🟢 VLT Sul<br><small style="font-weight:400;color:var(--muted)">COHAB II ↔ Sumaré</small>
+        </button>
+        <button class="line-btn" onclick="selectTrackerLine('norte', this)">
+          🔵 VLT Norte<br><small style="font-weight:400;color:var(--muted)">COHAB III ↔ N. Recanto</small>
+        </button>
+      </div>
+      <div id="tracker-content"></div>
+    </div>
+  </div>
+
+  <!-- LINKS -->
+  <div class="card">
+    <div class="card-header"><span>🔗</span><h2>Links</h2></div>
+    <div class="links-body" id="links-body"></div>
+  </div>
+
+  <!-- MURAL -->
+  <div class="card">
+    <div class="card-header">
+      <span>📢</span><h2>Mural de Avisos</h2>
+      <span class="badge">SOME EM 24H</span>
+    </div>
+    <div class="comments-body">
+      <div class="comment-form">
+        <textarea class="comment-input" id="comment-input" rows="2" placeholder="Aviso rápido... ex: VLT lotado na estação Dom José"></textarea>
+        <button class="comment-send" onclick="postComment()">Enviar</button>
+      </div>
+      <div class="comments-list" id="comments-list">
+        <div class="empty-comments">Nenhum aviso ainda. Seja o primeiro!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LINHA DO TEMPO -->
+  <div class="card">
+    <div class="card-header">
+      <span>📰</span><h2>Linha do Tempo</h2>
+      <span class="badge">NOTÍCIAS DO VLT</span>
+    </div>
+    <div class="timeline-body">
+      <div class="timeline-list" id="timeline-list">
+        <div class="empty-timeline">Nenhuma notícia ainda.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HORÁRIOS -->
+  <div class="card">
+    <div class="card-header"><span>🕐</span><h2>Horários</h2></div>
+    <div class="schedule-body">
+      <div class="schedule-line-tabs">
+        <div class="schedule-tab active" onclick="selectScheduleLine('sul', this)">VLT Sul</div>
+        <div class="schedule-tab" onclick="selectScheduleLine('norte', this)">VLT Norte</div>
+      </div>
+      <div class="schedule-direction-tabs">
+        <div class="dir-tab active" id="sched-dir-0" onclick="selectScheduleDir(0)">↗ Ida</div>
+        <div class="dir-tab" id="sched-dir-1" onclick="selectScheduleDir(1)">↙ Volta</div>
+      </div>
+      <div class="schedule-table-wrap">
+        <table id="schedule-table">
+          <thead id="schedule-thead"></thead>
+          <tbody id="schedule-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>VLT NEWS · Sobral, CE · <a href="https://archive.org/details/horarios-sobral-250402-164722" target="_blank" rel="noopener" style="color:var(--green2);text-decoration:none">Grade oficial Metrofor</a><br><span style="margin-top:4px;display:block">Site desenvolvido por <strong style="color:var(--text)">VR Web Solutions</strong></span><span style="margin-top:8px;display:block">v<span id="app-version"></span> · <a href="#" onclick="openChangelogModal();return false;" style="color:var(--green2);text-decoration:none">Ver novidades</a></span></footer>
+
+<!-- STATUS MODAL -->
+<div class="modal-overlay" id="status-modal">
+  <div class="modal">
+    <h3>Atualizar Status</h3>
+    <input class="modal-input" id="status-password" type="password" placeholder="Senha de admin" />
+    <div class="modal-error" id="modal-error">Senha incorreta.</div>
+    <div class="status-options">
+      <div class="status-opt selected" data-color="green"  onclick="selectStatus(this)"><div class="sdot" style="background:#1a7a3c"></div> No horário</div>
+      <div class="status-opt"          data-color="yellow" onclick="selectStatus(this)"><div class="sdot" style="background:#f5c842"></div> Leve atraso</div>
+      <div class="status-opt"          data-color="red"    onclick="selectStatus(this)"><div class="sdot" style="background:#e03c3c"></div> Muito atrasado</div>
+      <div class="status-opt"          data-color="black"  onclick="selectStatus(this)"><div class="sdot" style="background:#555"></div> Fora de operação</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeStatusModal()">Cancelar</button>
+      <button class="btn-save"   onclick="saveStatus()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- AJUSTE: modal de novidades/changelog -->
+<div class="modal-overlay" id="changelog-modal">
+  <div class="modal" style="max-width:420px;max-height:80vh;overflow-y:auto">
+    <h3>📋 Novidades</h3>
+    <div id="changelog-list"></div>
+    <div class="modal-actions" style="margin-top:14px">
+      <button class="btn-save" style="width:100%" onclick="closeChangelogModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL  = 'https://fvuzlemkhpfoxjkjcnih.supabase.co';
+const SUPABASE_KEY  = 'sb_publishable_hv_CGrOu6sRCyAveyzN6TA_ckEZRuCm';
+const ADMIN_PASSWORD = 'batata';
+const COMMENT_LIFETIME_HOURS = 24;
+
+const SB = {
+  'apikey': SUPABASE_KEY,
+  'Authorization': `Bearer ${SUPABASE_KEY}`,
+  'Content-Type': 'application/json',
+  'Prefer': 'return=representation'
+};
+
+const SCHEDULES = {
+  sul: {
+    stations: ['COHAB II','Dom Expedito','Blvd Duarte','C. dos Velhos','Dom José','Sumaré'],
+    directions: [
+      [
+        ['05:52','05:54','05:57','06:02','06:06','06:12'],
+        ['06:40','06:42','06:45','06:50','06:54','07:00'],
+        ['07:28','07:30','07:33','07:38','07:42','07:48'],
+        ['08:16','08:18','08:21','08:26','08:30','08:36'],
+        ['09:19','09:21','09:24','09:29','09:33','09:39'],
+        ['10:07','10:09','10:12','10:17','10:21','10:27'],
+        ['10:55','10:57','11:00','11:05','11:09','11:15'],
+        ['11:43','11:45','11:48','11:53','11:57','12:03'],
+        ['12:31','12:33','12:36','12:41','12:45','12:51'],
+        ['13:19','13:21','13:24','13:29','13:33','13:39'],
+        ['14:22','14:24','14:27','14:32','14:36','14:42'],
+        ['15:10','15:12','15:15','15:20','15:24','15:30'],
+        ['15:58','16:00','16:03','16:08','16:12','16:18'],
+        ['16:46','16:48','16:51','16:56','17:00','17:06'],
+        ['17:34','17:36','17:39','17:44','17:48','17:54'],
+        ['18:22','18:24','18:27','18:32','18:36','18:42'],
+        ['19:10','19:12','19:15','19:20','19:24','19:30'],
+        ['19:58','20:00','20:03','20:08','20:12','20:18'],
+        ['21:01','21:03','21:06','21:11','21:15','21:21'],
+        ['21:49','21:51','21:54','21:59','22:03','22:09'],
+        ['22:37','22:39','22:42','22:47','22:51','22:57'],
+      ],
+      [
+        ['05:30','05:35','05:40','05:43','05:46','05:49'],
+        ['06:18','06:23','06:28','06:31','06:34','06:37'],
+        ['07:06','07:11','07:16','07:19','07:22','07:25'],
+        ['07:54','07:59','08:04','08:07','08:10','08:13'],
+        ['08:57','09:02','09:07','09:10','09:13','09:16'],
+        ['09:45','09:50','09:55','09:58','10:01','10:04'],
+        ['10:33','10:38','10:43','10:46','10:49','10:52'],
+        ['11:21','11:26','11:31','11:34','11:37','11:40'],
+        ['12:09','12:14','12:19','12:22','12:25','12:28'],
+        ['12:57','13:02','13:07','13:10','13:13','13:16'],
+        ['14:00','14:05','14:10','14:13','14:16','14:19'],
+        ['14:48','14:53','14:58','15:01','15:04','15:07'],
+        ['15:36','15:41','15:46','15:49','15:52','15:55'],
+        ['16:24','16:29','16:34','16:37','16:40','16:43'],
+        ['17:12','17:17','17:22','17:25','17:28','17:31'],
+        ['18:00','18:05','18:10','18:13','18:16','18:19'],
+        ['18:48','18:53','18:58','19:01','19:04','19:07'],
+        ['19:36','19:41','19:46','19:49','19:52','19:55'],
+        ['20:39','20:44','20:49','20:52','20:55','20:58'],
+        ['21:27','21:32','21:37','21:40','21:43','21:46'],
+        ['22:15','22:20','22:25','22:28','22:31','22:34'],
+      ]
+    ]
+  },
+  norte: {
+    stations: ['COHAB III','J. Euclides','Junco','C. dos Velhos','A. Brasília','Grendene','N. Recanto'],
+    directions: [
+      [
+        ['05:27','05:30','05:33','05:40','05:44','05:47','05:49'],
+        ['06:15','06:18','06:21','06:28','06:32','06:35','06:37'],
+        ['07:03','07:06','07:09','07:16','07:20','07:23','07:25'],
+        ['07:51','07:54','07:57','08:04','08:08','08:11','08:13'],
+        ['08:54','08:57','09:00','09:07','09:11','09:14','09:16'],
+        ['09:42','09:45','09:48','09:55','09:59','10:02','10:04'],
+        ['10:30','10:33','10:36','10:43','10:47','10:50','10:52'],
+        ['11:18','11:21','11:24','11:31','11:35','11:38','11:40'],
+        ['12:06','12:09','12:12','12:19','12:23','12:26','12:28'],
+        ['12:54','12:57','13:00','13:07','13:11','13:14','13:16'],
+        ['13:57','14:00','14:03','14:10','14:14','14:17','14:19'],
+        ['14:45','14:48','14:51','14:58','15:02','15:05','15:07'],
+        ['15:33','15:36','15:39','15:46','15:50','15:53','15:55'],
+        ['16:21','16:24','16:27','16:34','16:38','16:41','16:43'],
+        ['17:09','17:12','17:15','17:22','17:26','17:29','17:31'],
+        ['17:57','18:00','18:03','18:10','18:14','18:17','18:19'],
+        ['18:45','18:48','18:51','18:58','19:02','19:05','19:07'],
+        ['19:33','19:36','19:39','19:46','19:50','19:53','19:55'],
+        ['20:36','20:39','20:42','20:49','20:53','20:56','20:58'],
+        ['21:24','21:27','21:30','21:37','21:41','21:44','21:46'],
+        ['22:12','22:15','22:18','22:25','22:29','22:32','22:34'],
+        ['23:00','23:03','23:06','23:13','23:17','23:20','23:22'],
+      ],
+      [
+        ['05:51','05:53','05:56','06:02','06:07','06:10','06:13'],
+        ['06:39','06:41','06:44','06:50','06:55','06:58','07:01'],
+        ['07:27','07:29','07:32','07:38','07:43','07:46','07:49'],
+        ['08:15','08:17','08:20','08:26','08:31','08:34','08:37'],
+        ['09:18','09:20','09:23','09:29','09:34','09:37','09:40'],
+        ['10:06','10:08','10:11','10:17','10:22','10:25','10:28'],
+        ['10:54','10:56','10:59','11:05','11:10','11:13','11:16'],
+        ['11:42','11:44','11:47','11:53','11:58','12:01','12:04'],
+        ['12:30','12:32','12:35','12:41','12:46','12:49','12:52'],
+        ['13:18','13:20','13:23','13:29','13:34','13:37','13:40'],
+        ['14:21','14:23','14:26','14:32','14:37','14:40','14:43'],
+        ['15:09','15:11','15:14','15:20','15:25','15:28','15:31'],
+        ['15:57','15:59','16:02','16:08','16:13','16:16','16:19'],
+        ['16:45','16:47','16:50','16:56','17:01','17:04','17:07'],
+        ['17:33','17:35','17:38','17:44','17:49','17:52','17:55'],
+        ['18:21','18:23','18:26','18:32','18:37','18:40','18:43'],
+        ['19:09','19:11','19:14','19:20','19:25','19:28','19:31'],
+        ['19:57','19:59','20:02','20:08','20:13','20:16','20:19'],
+        ['21:00','21:02','21:05','21:11','21:16','21:19','21:22'],
+        ['21:48','21:50','21:53','21:59','22:04','22:07','22:10'],
+        ['22:36','22:38','22:41','22:47','22:52','22:55','22:58'],
+      ]
+    ]
+  }
+};
+
+let trackerLine  = 'sul';
+let selectedStatus = 'green';
+let schedLine = 'sul';
+let schedDir  = 0;
+let lineStatuses = { sul: 'green', norte: 'green' }; // AJUSTE: status por linha
+let lineDelays   = { sul: 0, norte: 0 };             // AJUSTE: atraso manual (minutos) por linha
+let communityReports = { sul: null, norte: null };   // AJUSTE: último reporte da comunidade por linha
+let verifiedReporters = new Set();                    // AJUSTE: ids de reporters com selo de verificado
+
+function toMin(t) { const [h,m] = t.split(':').map(Number); return h*60+m; }
+function nowMin() { const n = new Date(); return n.getHours()*60+n.getMinutes(); }
+function timeAgo(iso) {
+  const d = Math.floor((Date.now()-new Date(iso))/60000);
+  if (d<1)  return 'agora mesmo';
+  if (d<60) return `${d} min atrás`;
+  return `${Math.floor(d/60)}h atrás`;
+}
+function escapeHtml(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// AJUSTE: mostra "Usuário #003 ✅" com o selo — o apelido não fica público, só no admin
+function reporterLineHTML(rep) {
+  if (!rep.reporter_seq) return '';
+  const isVerified = rep.reporter_id && verifiedReporters.has(rep.reporter_id);
+  const label = 'Usuário #' + String(rep.reporter_seq).padStart(3, '0');
+  return ' · ' + escapeHtml(label) + (isVerified ? ' <span class="verified-badge" title="Costuma reportar certo — verificado pelo admin">✅</span>' : '');
+}
+
+// ── AJUSTE: versão e changelog do site ──
+const APP_VERSION = '1.5.0';
+const CHANGELOG = [
+  {
+    version: '1.5.0', date: '10/12/2026',
+    items: [
+      'Nova Linha do Tempo com as notícias do VLT de Sobral, atualizada diariamente.',
+    ]
+  },
+  {
+    version: '1.4.1', date: '15/08/2026',
+    items: [
+      'O apelido de quem reporta não fica mais público — agora cada pessoa aparece como um número (ex: Usuário #003). O apelido continua visível só pra você, no admin, pra ajudar a decidir quem verificar.',
+    ]
+  },
+  {
+    version: '1.4.0', date: '15/08/2026',
+    items: [
+      'Status/atraso oficial agora aparece nos dois modos (Oficial e Comunidade), não só no Oficial.',
+      'Reporte da comunidade ganhou campo de comentário opcional, visível pra quem for conferir.',
+      'Cada pessoa que reporta ganha um ID próprio (salvo no aparelho) e o admin pode dar um selo de "verificado" pra quem reporta direitinho.',
+    ]
+  },
+  {
+    version: '1.3.0', date: '15/08/2026',
+    items: [
+      'Reportes da comunidade agora informam o sentido (ida/volta) na hora de reportar, em vez do site tentar adivinhar.',
+      'Campo de apelido opcional ao reportar, salvo neste aparelho.',
+    ]
+  },
+  {
+    version: '1.2.0', date: '15/08/2026',
+    items: [
+      'Modo Comunidade: depois de um reporte, o boneco passa a andar sozinho seguindo a grade a partir do ponto real informado.',
+      'Atraso manual por linha no admin, com reset automático à meia-noite.',
+      'Correção: o status no topo ficava travado sempre em "Sul", mesmo trocando de linha no rastreador.',
+    ]
+  },
+  {
+    version: '1.1.0', date: '15/08/2026',
+    items: [
+      'Novo toggle Oficial / Comunidade no rastreador.',
+      'Selo "AO VIVO" trocado por "SIMULADO" (oficial) e "COMUNIDADE" (comunidade), com aviso de que é uma simulação.',
+    ]
+  },
+];
+
+function renderChangelog() {
+  document.getElementById('app-version').textContent = APP_VERSION;
+  document.getElementById('changelog-list').innerHTML = CHANGELOG.map(entry => `
+    <div class="changelog-item">
+      <span class="changelog-version">v${entry.version}</span><span class="changelog-date">${entry.date}</span>
+      <ul>${entry.items.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>
+    </div>
+  `).join('');
+}
+function openChangelogModal()  { renderChangelog(); document.getElementById('changelog-modal').classList.add('open'); }
+function closeChangelogModal() { document.getElementById('changelog-modal').classList.remove('open'); }
+
+// ── Linha do Tempo: notícias do VLT de Sobral ──
+// Para adicionar uma notícia, insira um item no início da lista (mais recente primeiro).
+// Campos: date (dd/mm/aaaa), tag (ex: Novidade, Horários, Aviso, Obras), title, text,
+// dot (opcional: 'amber' ou 'red'; padrão verde).
+const TIMELINE_NEWS = [
+  {
+    date: '10/12/2026', tag: 'Novidade', title: 'Linha do Tempo no ar',
+    text: 'Agora o VLT NEWS tem uma Linha do Tempo com as notícias do VLT de Sobral, atualizada todos os dias.'
+  },
+  {
+    date: '06/12/2026', tag: 'Horários', title: 'Horário de domingo', dot: 'amber',
+    text: 'Aos domingos, o VLT Norte roda das 8h54 às 16h21 e o VLT Sul das 9h19 às 15h58.'
+  },
+];
+
+function renderTimeline() {
+  const list = document.getElementById('timeline-list');
+  if (!list) return;
+  if (!TIMELINE_NEWS || TIMELINE_NEWS.length === 0) {
+    list.innerHTML = '<div class="empty-timeline">Nenhuma notícia ainda.</div>';
+    return;
+  }
+  list.innerHTML = TIMELINE_NEWS.map(item => `
+    <div class="timeline-item">
+      <div class="timeline-dot${item.dot ? ' ' + escapeHtml(item.dot) : ''}"></div>
+      <span class="timeline-date">${escapeHtml(item.date)}</span><span class="timeline-tag">${escapeHtml(item.tag || 'Notícia')}</span>
+      <div class="timeline-title">${escapeHtml(item.title)}</div>
+      <div class="timeline-text">${escapeHtml(item.text)}</div>
+    </div>
+  `).join('');
+}
+
+// ── Rastreador ──
+function findTripState(line, atMin, forceDir) {
+  const data = SCHEDULES[line];
+  const now  = (atMin !== undefined) ? atMin : effectiveNowMin(line); // AJUSTE: aceita horário custom
+
+  for (let dir = 0; dir < 2; dir++) {
+    if (forceDir !== undefined && dir !== forceDir) continue; // AJUSTE: trava o sentido, se informado
+    const trips    = data.directions[dir];
+    const stations = dir === 0 ? data.stations : [...data.stations].reverse();
+
+    for (let t = 0; t < trips.length; t++) {
+      const trip  = trips[t];
+      const start = toMin(trip[0]);
+      const end   = toMin(trip[trip.length-1]);
+
+      if (now >= start && now <= end) {
+        let pct = 0, curSt = 0, nextTime = trip[1];
+        for (let s = 0; s < trip.length-1; s++) {
+          const a = toMin(trip[s]), b = toMin(trip[s+1]);
+          if (now >= a && now <= b) {
+            curSt = s;
+            pct   = (s + (now-a)/(b-a)) / (trip.length-1);
+            nextTime = trip[s+1];
+            break;
+          }
+        }
+        return { state: 'moving', dir, trip, stations, pct, curSt, nextTime };
+      }
+    }
+  }
+
+  let lastEnd = null, lastEndDir = 0, lastEndTrip = null, lastEndStations = null;
+  let nextStart = null, nextStartDir = 0, nextStartTrip = null, nextStartStations = null;
+
+  for (let dir = 0; dir < 2; dir++) {
+    if (forceDir !== undefined && dir !== forceDir) continue; // AJUSTE: trava o sentido, se informado
+    const trips    = data.directions[dir];
+    const stations = dir === 0 ? data.stations : [...data.stations].reverse();
+    for (let t = 0; t < trips.length; t++) {
+      const trip  = trips[t];
+      const end   = toMin(trip[trip.length-1]);
+      const start = toMin(trip[0]);
+      if (end <= now) {
+        if (lastEnd === null || end > lastEnd) {
+          lastEnd = end; lastEndDir = dir; lastEndTrip = trip; lastEndStations = stations;
+        }
+      }
+      if (start > now) {
+        if (nextStart === null || start < nextStart) {
+          nextStart = start; nextStartDir = dir; nextStartTrip = trip; nextStartStations = stations;
+        }
+      }
+    }
+  }
+
+  if (lastEnd !== null && nextStart !== null && (now - lastEnd) <= 30) {
+    const waitMin = nextStart - now;
+    return {
+      state: 'stopped',
+      dir: lastEndDir,
+      trip: lastEndTrip,
+      stations: lastEndStations,
+      pct: 1,
+      curSt: lastEndStations.length - 1,
+      nextTime: nextStartTrip[0],
+      waitMin,
+      nextDir: nextStartDir,
+      nextStations: nextStartStations,
+    };
+  }
+
+  if (nextStart !== null) {
+    return {
+      state: 'waiting',
+      dir: nextStartDir,
+      trip: nextStartTrip,
+      stations: nextStartStations,
+      pct: 0, curSt: -1,
+      nextTime: nextStartTrip[0],
+    };
+  }
+
+  return null;
+}
+
+function selectTrackerLine(line, btn) {
+  trackerLine = line;
+  document.querySelectorAll('.line-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyHeaderStatus(); // AJUSTE: corrige header travado na linha antiga
+  renderTracker();
+}
+
+// ── Modo do rastreador: Oficial (grade+atraso) vs Comunidade (reportes) ──
+let trackerMode = 'oficial';
+
+function selectTrackerMode(mode, btn) {
+  trackerMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTracker();
+}
+
+function effectiveNowMin(line) {
+  const delay = lineDelays[line] || 0;
+  return nowMin() - delay; // atraso empurra o boneco pra trás na grade
+}
+
+// AJUSTE: acha, na grade, o horário programado mais próximo pra uma estação —
+// usado pra descobrir o "atraso implícito" de um reporte da comunidade
+function scheduledTimeForStation(line, station, referenceMin, dirFilter) {
+  const data = SCHEDULES[line];
+  let best = null;
+  for (let dir = 0; dir < 2; dir++) {
+    if (dirFilter !== undefined && dirFilter !== null && dir !== dirFilter) continue; // AJUSTE: trava sentido informado
+    const stations = dir === 0 ? data.stations : [...data.stations].reverse();
+    const idx = stations.indexOf(station);
+    if (idx === -1) continue;
+    for (const trip of data.directions[dir]) {
+      const schedMin = toMin(trip[idx]);
+      const diff = Math.abs(schedMin - referenceMin);
+      if (!best || diff < best.diff) best = { schedMin, diff, dir };
+    }
+  }
+  return best;
+}
+
+// AJUSTE: calcula o estado atual do boneco da comunidade — ancora no reporte
+// real e deixa ele "andar" seguindo o ritmo da grade a partir dali
+function computeCommunityState(line) {
+  const rep = communityReports[line];
+  if (!rep) return null;
+  const ageMin = (Date.now() - new Date(rep.reported_at).getTime()) / 60000;
+  if (ageMin > COMMUNITY_STALE_MIN) return null;
+
+  const reportDate = new Date(rep.reported_at);
+  const reportMin  = reportDate.getHours() * 60 + reportDate.getMinutes();
+  // AJUSTE: usa o sentido informado no reporte; só infere se for um reporte antigo sem essa info
+  const dirFilter = (rep.dir === 0 || rep.dir === 1) ? rep.dir : undefined;
+  const match = scheduledTimeForStation(line, rep.station, reportMin, dirFilter);
+
+  // Se o reporte não bate com nenhum horário próximo da grade (ex: madrugada,
+  // fora de operação), não dá pra extrapolar — mostra só a posição estática.
+  if (!match || match.diff > 60) {
+    return { mode: 'static', rep, ageMin };
+  }
+
+  const impliedDelay = reportMin - match.schedMin;
+  const liveNow = nowMin() - impliedDelay;
+  const result = findTripState(line, liveNow, match.dir); // AJUSTE: trava a mesma direção do reporte
+  if (!result) return { mode: 'static', rep, ageMin };
+
+  return { mode: 'walking', rep, ageMin, impliedDelay, result };
+}
+
+// ── Dispatcher: escolhe entre o boneco Oficial e o da Comunidade ──
+function renderTracker() {
+  updateModeBadge();
+  if (trackerMode === 'comunidade') {
+    renderTrackerComunidade();
+  } else {
+    renderTrackerOficial();
+  }
+}
+
+const COMMUNITY_STALE_MIN = 40; // acima disso, o reporte é velho demais pra confiar
+
+function updateModeBadge() {
+  const badge = document.getElementById('tracker-badge');
+  if (!badge) return;
+  if (trackerMode === 'comunidade') {
+    const state = computeCommunityState(trackerLine);
+    badge.textContent = state ? '● COMUNIDADE' : 'COMUNIDADE (sem dados)';
+    badge.classList.toggle('live', !!state);
+  } else {
+    badge.textContent = 'SIMULADO';
+    badge.classList.remove('live');
+  }
+}
+
+function renderTrackerOficial() {
+  const content = document.getElementById('tracker-content');
+  const result  = findTripState(trackerLine);
+
+  if (!result) {
+    content.innerHTML = `<div class="no-trip">🌙 Sem viagens hoje.</div>${disclaimerHTML()}`;
+    clearInterval(window._waitInterval);
+    return;
+  }
+
+  const { state, dir, pct, curSt, nextTime, trip, stations, waitMin } = result;
+  const n   = stations.length;
+  const now = effectiveNowMin(trackerLine); // AJUSTE: mesmo "agora" usado no cálculo do estado
+
+  // AJUSTE: indicador de status da linha (+ atraso manual) — aparece nos dois modos
+  const statusIndicatorHTML = officialStatusIndicatorHTML(trackerLine);
+
+  const dotsHTML = stations.map((name, i) => {
+    const tripIdx = i;
+    const stMin   = toMin(trip[tripIdx]);
+    let cls = '';
+    if (state === 'moving') {
+      if (now > stMin && i <= curSt) cls = 'passed';
+      if (i === curSt) cls = 'current';
+    } else if (state === 'stopped') {
+      cls = i < n - 1 ? 'passed' : 'current';
+    }
+    return `<div class="station-dot">
+      <div class="dot ${cls}"></div>
+      <span class="station-name ${cls==='current'?'cur':''}">${name}</span>
+    </div>`;
+  }).join('');
+
+  let situacao, infoLabel, infoValue;
+
+  if (state === 'moving') {
+    situacao   = '🟢 Em viagem';
+    infoLabel  = 'Próxima parada';
+    infoValue  = nextTime;
+    clearInterval(window._waitInterval);
+  } else if (state === 'stopped') {
+    window._stoppedWait = {
+      nextTimeMin: toMin(nextTime),
+      nextTimeStr: nextTime,
+      waitMin: waitMin || 0
+    };
+    situacao   = '🟠 Parado no terminal';
+    infoLabel  = 'Próxima saída em';
+    infoValue  = `<span id="wait-countdown">${waitMin || 0} min</span>`;
+
+    clearInterval(window._waitInterval);
+    window._waitInterval = setInterval(() => {
+      const remaining = window._stoppedWait.nextTimeMin - effectiveNowMin(trackerLine);
+      const span = document.getElementById('wait-countdown');
+      if (span) {
+        if (remaining <= 0) {
+          span.textContent = '0 min (saindo)';
+          clearInterval(window._waitInterval);
+          renderTracker();
+        } else {
+          span.textContent = `${remaining} min`;
+        }
+      }
+    }, 30000);
+  } else {
+    situacao   = '🟡 Aguardando operação';
+    infoLabel  = 'Primeira saída';
+    infoValue  = nextTime;
+    clearInterval(window._waitInterval);
+  }
+
+  const waitBoxStyle = state === 'stopped' 
+    ? 'style="background: rgba(240,146,43,.12); border-color: var(--amber);"' 
+    : '';
+
+  content.innerHTML = `
+    ${modeSelectorHTML()}
+    ${statusIndicatorHTML}
+    <p class="direction-label">Sentido: ${stations[0]} → ${stations[n-1]}</p>
+    <div class="track-outer">
+      <div class="track-rail"><div class="track-fill" style="width:${pct*100}%"></div></div>
+      <div class="vlt-icon" style="left:${pct*100}%">🚃</div>
+      <div class="stations-row">${dotsHTML}</div>
+    </div>
+    <div class="tracker-info">
+      <div class="info-box">
+        <div class="label">Situação</div>
+        <div class="value small">${situacao}</div>
+      </div>
+      <div class="info-box" ${waitBoxStyle}>
+        <div class="label">${infoLabel}</div>
+        <div class="value">${infoValue || '—'}</div>
+      </div>
+      <div class="info-box">
+        <div class="label">Partida</div>
+        <div class="value">${trip[0]}</div>
+      </div>
+      <div class="info-box">
+        <div class="label">Chegada</div>
+        <div class="value">${trip[n-1]}</div>
+      </div>
+    </div>
+    ${disclaimerHTML()}
+  `;
+}
+
+// ── Boneco da Comunidade: ancora no último "Vi o VLT aqui" e depois anda
+//    sozinho seguindo o ritmo da grade, exatamente como o boneco oficial ──
+function renderTrackerComunidade() {
+  const content = document.getElementById('tracker-content');
+  const state   = computeCommunityState(trackerLine);
+
+  if (!state) {
+    content.innerHTML = `
+      ${modeSelectorHTML()}
+      ${officialStatusIndicatorHTML(trackerLine)}
+      <div class="no-trip">👀 Sem reportes recentes da comunidade nessa linha.<br>Seja o primeiro a avisar onde viu o VLT!</div>
+      ${reportSectionHTML()}
+      ${disclaimerHTML()}
+    `;
+    return;
+  }
+
+  const { rep, ageMin } = state;
+  const repAgeText = ageMin < 1 ? 'agora mesmo' : Math.floor(ageMin) + ' min atrás';
+
+  if (state.mode === 'static') {
+    // Não deu pra estimar deslocamento (ex: fora do horário de operação) — mostra só o ponto reportado
+    const stations = SCHEDULES[trackerLine].stations;
+    const curIdx = stations.indexOf(rep.station);
+    const dotsHTML = stations.map((name, i) => {
+      let cls = '';
+      if (i < curIdx) cls = 'passed';
+      if (i === curIdx) cls = 'current';
+      return `<div class="station-dot"><div class="dot ${cls}"></div><span class="station-name ${cls==='current'?'cur':''}">${name}</span></div>`;
+    }).join('');
+    content.innerHTML = `
+      ${modeSelectorHTML()}
+      ${officialStatusIndicatorHTML(trackerLine)}
+      <div class="track-outer">
+        <div class="track-rail"><div class="track-fill" style="width:${curIdx>=0 ? (curIdx/(stations.length-1))*100 : 0}%"></div></div>
+        <div class="stations-row">${dotsHTML}</div>
+      </div>
+      <div class="tracker-info">
+        <div class="info-box" style="grid-column:1/-1">
+          <div class="label">Última posição reportada</div>
+          <div class="value small">📍 ${rep.station} · ${repAgeText}${reporterLineHTML(rep)} · fora do horário da grade, sem estimativa de deslocamento</div>
+          ${rep.comment ? `<div class="report-comment">💬 "${escapeHtml(rep.comment)}"</div>` : ''}
+        </div>
+      </div>
+      ${reportSectionHTML()}
+      ${disclaimerHTML()}
+    `;
+    return;
+  }
+
+  // mode === 'walking': reusa o mesmo motor de cálculo do oficial, só que
+  // ancorado no reporte real em vez do horário puro da tabela
+  const { curSt, nextTime, trip, stations, pct, waitMin } = state.result;
+  const n = stations.length;
+  const liveNow = nowMin() - state.impliedDelay;
+
+  const dotsHTML = stations.map((name, i) => {
+    const stMin = toMin(trip[i]);
+    let cls = '';
+    if (state.result.state === 'moving') {
+      if (liveNow > stMin && i <= curSt) cls = 'passed';
+      if (i === curSt) cls = 'current';
+    } else if (state.result.state === 'stopped') {
+      cls = i < n - 1 ? 'passed' : 'current';
+    }
+    return `<div class="station-dot"><div class="dot ${cls}"></div><span class="station-name ${cls==='current'?'cur':''}">${name}</span></div>`;
+  }).join('');
+
+  let situacao, infoLabel, infoValue;
+  if (state.result.state === 'moving') {
+    situacao = '🟢 Em viagem'; infoLabel = 'Próxima parada'; infoValue = nextTime;
+  } else if (state.result.state === 'stopped') {
+    situacao = '🟠 Parado no terminal'; infoLabel = 'Próxima saída em'; infoValue = `${waitMin || 0} min`;
+  } else {
+    situacao = '🟡 Aguardando operação'; infoLabel = 'Primeira saída'; infoValue = nextTime;
+  }
+
+  content.innerHTML = `
+    ${modeSelectorHTML()}
+    ${officialStatusIndicatorHTML(trackerLine)}
+    <div class="tracker-status-indicator">
+      <span class="tracker-status-dot" style="background:#f5c842;color:#f5c842;"></span>
+      <span>Ancorado no reporte: 📍 ${rep.station} · ${repAgeText}${reporterLineHTML(rep)} — andando conforme a grade a partir daí</span>
+    </div>
+    ${rep.comment ? `<div class="report-comment">💬 "${escapeHtml(rep.comment)}"</div>` : ''}
+    <p class="direction-label">Sentido: ${stations[0]} → ${stations[n-1]}</p>
+    <div class="track-outer">
+      <div class="track-rail"><div class="track-fill" style="width:${pct*100}%"></div></div>
+      <div class="vlt-icon" style="left:${pct*100}%">🚃</div>
+      <div class="stations-row">${dotsHTML}</div>
+    </div>
+    <div class="tracker-info">
+      <div class="info-box"><div class="label">Situação</div><div class="value small">${situacao}</div></div>
+      <div class="info-box"><div class="label">${infoLabel}</div><div class="value">${infoValue || '—'}</div></div>
+      <div class="info-box"><div class="label">Partida</div><div class="value">${trip[0]}</div></div>
+      <div class="info-box"><div class="label">Chegada</div><div class="value">${trip[n-1]}</div></div>
+    </div>
+    ${reportSectionHTML()}
+    ${disclaimerHTML()}
+  `;
+}
+
+let reportDir = 0;       // AJUSTE: sentido selecionado pra reportar (0 = ida, 1 = volta)
+let reportStation = null; // AJUSTE: estação selecionada, só envia ao confirmar
+
+function selectReportDir(dir, btn) {
+  reportDir = dir;
+  btn.parentElement.querySelectorAll('.dir-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function selectReportStation(name, btn) {
+  reportStation = name;
+  btn.parentElement.querySelectorAll('.report-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const confirmBtn = document.getElementById('confirm-report-btn');
+  if (confirmBtn) confirmBtn.disabled = false;
+}
+
+function getOrCreateReporterId() {
+  let id = localStorage.getItem('vlt_reporter_id');
+  if (!id) {
+    id = (crypto.randomUUID ? crypto.randomUUID() : 'r-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+    localStorage.setItem('vlt_reporter_id', id);
+  }
+  return id;
+}
+
+// AJUSTE: cada pessoa ganha um número público sequencial (Usuário #003) em vez
+// de mostrar o apelido pra todo mundo — o apelido fica só visível pro admin.
+async function getOrCreateReporterSeq(reporterId) {
+  const cached = localStorage.getItem('vlt_reporter_seq');
+  if (cached) return parseInt(cached, 10);
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/reporter_ids?reporter_id=eq.${encodeURIComponent(reporterId)}&select=seq_number`, { headers: SB });
+    const existing = await r.json();
+    if (existing && existing.length > 0) {
+      localStorage.setItem('vlt_reporter_seq', existing[0].seq_number);
+      return existing[0].seq_number;
+    }
+    const created = await fetch(`${SUPABASE_URL}/rest/v1/reporter_ids`, {
+      method: 'POST', headers: { ...SB, 'Prefer': 'return=representation' },
+      body: JSON.stringify({ reporter_id: reporterId })
+    });
+    const createdData = await created.json();
+    if (createdData && createdData[0]) {
+      localStorage.setItem('vlt_reporter_seq', createdData[0].seq_number);
+      return createdData[0].seq_number;
+    }
+  } catch(e) {}
+  return null;
+}
+
+function reportSectionHTML() {
+  const stations = SCHEDULES[trackerLine].stations;
+  const savedName = localStorage.getItem('vlt_reporter_name') || '';
+  const from0 = stations[0], to0 = stations[stations.length - 1];
+  const buttons = stations.map(name =>
+    `<button class="report-btn ${reportStation===name?'active':''}" onclick="selectReportStation('${name.replace(/'/g,"\\'")}', this)">${name}</button>`
+  ).join('');
+  return `
+    <div class="report-section">
+      <div class="stations-editor-label" style="margin:16px 0 8px">Sentido em que você viu o VLT</div>
+      <div class="dir-selector">
+        <button class="dir-btn ${reportDir===0?'active':''}" onclick="selectReportDir(0, this)">${from0} → ${to0}</button>
+        <button class="dir-btn ${reportDir===1?'active':''}" onclick="selectReportDir(1, this)">${to0} → ${from0}</button>
+      </div>
+      <div class="stations-editor-label" style="margin:16px 0 8px">Seu apelido (opcional, só o admin vê — publicamente você aparece como um número)</div>
+      <input class="modal-input" id="reporter-name-input" style="margin-bottom:12px" maxlength="24" placeholder="ex: João" value="${escapeAttrJs(savedName)}" />
+      <div class="stations-editor-label" style="margin-bottom:8px">Comentário (opcional)</div>
+      <input class="modal-input" id="reporter-comment-input" style="margin-bottom:12px" maxlength="120" placeholder="ex: parado esperando liberação" />
+      <div class="stations-editor-label" style="margin-bottom:8px">Vi o VLT em:</div>
+      <div class="report-buttons">${buttons}</div>
+      <button class="btn-save" id="confirm-report-btn" style="width:100%;margin-top:14px;padding:12px" ${reportStation?'':'disabled'} onclick="confirmCommunityReport()">Confirmar reporte</button>
+    </div>
+  `;
+}
+function escapeAttrJs(t) { return String(t).replace(/"/g,'&quot;'); }
+
+async function confirmCommunityReport() {
+  if (!reportStation) return;
+  const btn = document.getElementById('confirm-report-btn');
+  const nameInput = document.getElementById('reporter-name-input');
+  const commentInput = document.getElementById('reporter-comment-input');
+  const reporterName = nameInput ? nameInput.value.trim().slice(0, 24) : '';
+  const comment = commentInput ? commentInput.value.trim().slice(0, 120) : '';
+  localStorage.setItem('vlt_reporter_name', reporterName);
+  const reporterId = getOrCreateReporterId(); // AJUSTE: id próprio da pessoa, salvo neste aparelho
+  if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+  const reporterSeq = await getOrCreateReporterSeq(reporterId); // AJUSTE: número público (Usuário #003)
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/community_reports`, {
+      method: 'POST', headers: SB,
+      body: JSON.stringify({
+        line: trackerLine, station: reportStation, dir: reportDir,
+        reported_at: new Date().toISOString(),
+        reporter_name: reporterName || null,
+        reporter_id: reporterId,
+        reporter_seq: reporterSeq,
+        comment: comment || null,
+      })
+    });
+    showReportToast('✅ Reporte enviado! Obrigado por ajudar.', false);
+    reportStation = null;
+    await loadCommunityReports();
+    renderTracker();
+  } catch(e) {
+    showReportToast('❌ Erro ao enviar reporte. Confira o Supabase.', true);
+    if (btn) { btn.disabled = false; btn.textContent = 'Confirmar reporte'; }
+  }
+}
+
+function showReportToast(msg, isError) {
+  const el = document.getElementById('toast');
+  if (!el) { alert(msg); return; }
+  el.textContent = msg;
+  el.classList.toggle('error', !!isError);
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+function modeSelectorHTML() {
+  return `
+    <div class="mode-selector">
+      <button class="mode-btn ${trackerMode==='oficial'?'active':''}" onclick="selectTrackerMode('oficial', this)">Oficial</button>
+      <button class="mode-btn ${trackerMode==='comunidade'?'active':''}" onclick="selectTrackerMode('comunidade', this)">Comunidade</button>
+    </div>
+  `;
+}
+
+// AJUSTE: indicador de status oficial (+ atraso admin) — usado nos dois modos
+function officialStatusIndicatorHTML(line) {
+  const lineStatus = lineStatuses[line] || 'green';
+  const statusColor = STATUS_MAP[lineStatus]?.color || '#1a7a3c';
+  const statusLabel = STATUS_MAP[lineStatus]?.label || 'No horário';
+  const delay = lineDelays[line] || 0;
+  const delayText = delay > 0 ? ` (+${delay} min)` : '';
+  return `
+    <div class="tracker-status-indicator">
+      <span class="tracker-status-dot" style="background:${statusColor}; color:${statusColor};"></span>
+      <span>${line === 'sul' ? 'Linha Sul' : 'Linha Norte'}: ${statusLabel}${delayText}</span>
+    </div>
+  `;
+}
+
+function disclaimerHTML() {
+  return `<p class="tracker-disclaimer">⚠️ Este rastreador é uma simulação/estimativa. Em caso de dúvida, siga sempre a grade oficial de horários.</p>`;
+}
+
+// ── Horários ──
+function selectScheduleLine(line, el) {
+  schedLine = line;
+  document.querySelectorAll('.schedule-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderSchedule();
+}
+function selectScheduleDir(dir) {
+  schedDir = dir;
+  document.getElementById('sched-dir-0').classList.toggle('active', dir===0);
+  document.getElementById('sched-dir-1').classList.toggle('active', dir===1);
+  renderSchedule();
+}
+function renderSchedule() {
+  const data     = SCHEDULES[schedLine];
+  const stations = schedDir === 0 ? data.stations : [...data.stations].reverse();
+  const trips    = data.directions[schedDir];
+  const now      = nowMin();
+
+  let curTrip = -1;
+  for (let t=0; t<trips.length; t++) {
+    const s = toMin(trips[t][0]), e = toMin(trips[t][trips[t].length-1]);
+    if (now>=s && now<=e) { curTrip=t; break; }
+    if (now<s)            { curTrip=t; break; }
+  }
+
+  document.getElementById('schedule-thead').innerHTML =
+    `<tr>${stations.map(s=>`<th>${s}</th>`).join('')}</tr>`;
+
+  document.getElementById('schedule-tbody').innerHTML = trips.map((trip,i)=>{
+    const cells = schedDir===0 ? trip : [...trip].reverse();
+    return `<tr class="${i===curTrip?'current-trip':''}">${cells.map(t=>`<td>${t}</td>`).join('')}</tr>`;
+  }).join('');
+}
+
+// ── Status ──
+const STATUS_MAP = {
+  green:  { color: '#1a7a3c', label: 'No horário' },
+  yellow: { color: '#f5c842', label: 'Leve atraso' },
+  red:    { color: '#e03c3c', label: 'Muito atrasado' },
+  black:  { color: '#555',    label: 'Fora de operação' }
+};
+
+async function loadStatus() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/status`, { headers: SB });
+    const data = await r.json();
+    if (data && data.length > 0) {
+      data.forEach(item => {
+        if (item.line === 'sul') lineStatuses.sul = item.color;
+        if (item.line === 'norte') lineStatuses.norte = item.color;
+      });
+    }
+    // Atualiza indicador do header com o status da linha ativa no tracker
+    applyHeaderStatus();
+    renderTracker(); // re-renderiza para mostrar o status da linha
+  } catch(e) { applyHeaderStatus(); }
+}
+
+function applyHeaderStatus() {
+  // Mostra no header o status da linha atualmente selecionada no tracker
+  const color = lineStatuses[trackerLine] || 'green';
+  const s = STATUS_MAP[color] || STATUS_MAP.green;
+  const delay = lineDelays[trackerLine] || 0;
+  const delayText = delay > 0 ? ` (+${delay}min)` : '';
+  document.getElementById('status-dot').style.cssText = `background:${s.color};box-shadow:0 0 8px ${s.color};width:14px;height:14px;border-radius:50%;flex-shrink:0`;
+  document.getElementById('status-label').textContent = `${trackerLine === 'sul' ? 'Sul' : 'Norte'}: ${s.label}${delayText}`;
+}
+
+function openStatusModal()  { document.getElementById('status-modal').classList.add('open'); document.getElementById('status-password').value=''; document.getElementById('modal-error').style.display='none'; }
+function closeStatusModal() { document.getElementById('status-modal').classList.remove('open'); }
+function selectStatus(el) {
+  document.querySelectorAll('.status-opt').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedStatus = el.dataset.color;
+}
+async function saveStatus() {
+  if (document.getElementById('status-password').value !== ADMIN_PASSWORD) {
+    document.getElementById('modal-error').style.display='block'; return;
+  }
+  try {
+    // Salva status da linha ativa no tracker
+    const line = trackerLine;
+    const color = selectedStatus;
+    const check = await fetch(`${SUPABASE_URL}/rest/v1/status?line=eq.${line}`, { headers: SB });
+    const existing = await check.json();
+    if (existing && existing.length > 0) {
+      await fetch(`${SUPABASE_URL}/rest/v1/status?line=eq.${line}`, {
+        method:'PATCH', headers: SB,
+        body: JSON.stringify({ color, updated_at: new Date().toISOString() })
+      });
+    } else {
+      await fetch(`${SUPABASE_URL}/rest/v1/status`, {
+        method:'POST', headers: SB,
+        body: JSON.stringify({ line, color, updated_at: new Date().toISOString() })
+      });
+    }
+    lineStatuses[line] = color;
+    applyHeaderStatus();
+    renderTracker();
+    closeStatusModal();
+  } catch(e) { alert('Erro ao salvar status.'); }
+}
+
+// ── Mural ──
+async function loadComments() {
+  try {
+    const cutoff = new Date(Date.now()-COMMENT_LIFETIME_HOURS*3600000).toISOString();
+    await fetch(`${SUPABASE_URL}/rest/v1/comments?created_at=lt.${cutoff}`,{method:'DELETE',headers:SB});
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/comments?order=created_at.desc&limit=20`,{headers:SB});
+    renderComments(await r.json());
+  } catch(e) { console.error(e); }
+}
+function renderComments(comments) {
+  const list = document.getElementById('comments-list');
+  if (!comments || comments.length===0) {
+    list.innerHTML='<div class="empty-comments">Nenhum aviso ainda. Seja o primeiro!</div>'; return;
+  }
+  const lt = COMMENT_LIFETIME_HOURS*3600000;
+  list.innerHTML = comments.map(c=>{
+    const age = Date.now()-new Date(c.created_at).getTime();
+    const pct = Math.max(0,Math.min(100,100-(age/lt)*100));
+    return `<div class="comment-item ${c.is_admin?'admin-comment':''}">
+      <div class="comment-avatar ${c.is_admin?'admin':''}">${c.is_admin?'★':'👤'}</div>
+      <div class="comment-content">
+        <div class="comment-meta">
+          <span class="comment-author ${c.is_admin?'admin':''}">${c.is_admin?'Admin':'Usuário'}</span>
+          ${c.is_admin?'<span class="admin-badge">ADMIN</span>':''}
+          <span class="comment-time">${timeAgo(c.created_at)}</span>
+        </div>
+        <div class="comment-text">${escapeHtml(c.text)}</div>
+        <div class="expires-bar"><div class="expires-fill" style="width:${pct}%"></div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function postComment() {
+  const input = document.getElementById('comment-input');
+  const text  = input.value.trim();
+  if (!text) return;
+  input.disabled = true;
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/comments`,{method:'POST',headers:SB,body:JSON.stringify({text,is_admin:false})});
+    input.value='';
+    await loadComments();
+  } catch(e) { alert('Erro ao enviar aviso.'); }
+  input.disabled = false;
+}
+
+// ── Links ──
+const LINK_ICONS = ['📸','💬','📢','🌐','📌','🎵'];
+const LINK_COLORS = ['inst','wpp','chan','wpp','inst','chan'];
+
+async function loadLinks() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/links?order=id`,{headers:SB});
+    const data = await r.json();
+    const body = document.getElementById('links-body');
+    if (!data||data.length===0) { body.innerHTML=''; return; }
+    body.innerHTML = data.map((link,i) => {
+      const icon  = LINK_ICONS[i]  || '🔗';
+      const color = LINK_COLORS[i] || 'chan';
+      return `<a href="${link.url||'#'}" class="link-btn" target="_blank" rel="noopener noreferrer">
+        <div class="link-icon ${color}">${icon}</div>
+        <span>${escapeHtml(link.name||'Link')}</span>
+        <span class="link-arrow">›</span>
+      </a>`;
+    }).join('');
+  } catch(e) { console.error(e); }
+}
+
+// ── Atraso manual (por linha) ──
+async function loadDelays() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/delays`, { headers: SB });
+    const data = await r.json();
+    const todayStr = new Date().toDateString();
+    if (data && data.length > 0) {
+      data.forEach(item => {
+        // AJUSTE: reset automático - se o atraso foi definido em outro dia, ignora (trata como 0)
+        const isToday = item.updated_at && new Date(item.updated_at).toDateString() === todayStr;
+        if (item.line === 'sul')   lineDelays.sul   = isToday ? (item.minutes || 0) : 0;
+        if (item.line === 'norte') lineDelays.norte = isToday ? (item.minutes || 0) : 0;
+      });
+    }
+  } catch(e) {}
+}
+
+// ── Reportes da comunidade ──
+async function loadCommunityReports() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?order=reported_at.desc&limit=50`, { headers: SB });
+    const data = await r.json();
+    communityReports.sul = (data || []).find(r => r.line === 'sul') || null;
+    communityReports.norte = (data || []).find(r => r.line === 'norte') || null;
+  } catch(e) {}
+}
+
+// ── Reporters verificados (selo dado pelo admin) ──
+async function loadVerifiedReporters() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/verified_reporters?select=reporter_id`, { headers: SB });
+    const data = await r.json();
+    verifiedReporters = new Set((data || []).map(v => v.reporter_id));
+  } catch(e) {}
+}
+// ── Init ──
+async function init() {
+  renderChangelog(); // AJUSTE: já preenche a versão no rodapé ao carregar
+  renderTimeline();
+  await Promise.all([loadStatus(), loadComments(), loadLinks(), loadDelays(), loadCommunityReports(), loadVerifiedReporters()]);
+  renderTracker();
+  renderSchedule();
+  setInterval(renderTracker, 60000);
+  setInterval(loadComments,  120000);
+  setInterval(async () => { await Promise.all([loadCommunityReports(), loadVerifiedReporters()]); if (trackerMode==='comunidade') renderTracker(); }, 30000);
+}
+init();
+</script>
+</body>
+</html>
