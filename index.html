@@ -267,6 +267,7 @@
     .news-comment-time { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
     .news-comment-form { display: flex; gap: 8px; margin-top: 10px; }
     .news-comment-input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 20px; font-size: 0.85rem; font-family: 'Inter', sans-serif; outline: none; }
+  .login-to-comment { display:flex; align-items:center; gap:10px; justify-content:space-between; background: var(--panel); border: 1px dashed var(--border); border-radius: 14px; padding: 12px 14px; font-size: 0.88rem; color: var(--muted); }
     .empty-timeline { text-align: center; padding: 24px; color: var(--muted); font-size: 0.85rem; }
 
     /* ── PRÓXIMAS PARTIDAS ── */
@@ -660,7 +661,7 @@
       <span class="badge">SOME EM 24H</span>
     </div>
     <div class="comments-body">
-      <div class="comment-form">
+      <div class="comment-form" id="mural-composer">
         <textarea class="comment-input" id="comment-input" rows="2" placeholder="Aviso rápido... ex: VLT lotado na estação Dom José"></textarea>
         <button class="comment-send" onclick="postComment()">Enviar</button>
       </div>
@@ -811,6 +812,7 @@ async function refreshAuthState() {
       currentUser = (data && data.session && data.session.user) || null;
     } catch (e) { currentUser = null; }
   }
+  if (currentUser && myReporterId() !== currentUser.id) { await linkAccount(); }
   renderAccountCard();
 }
 // liga o perfil do aparelho à conta (reportes, sugestões e visitas passam a ser teus)
@@ -905,6 +907,9 @@ async function renderAccountCard() {
       + '<div style="display:flex;gap:8px;margin-top:10px"><button class="comment-send" onclick="signInAccount()">Entrar</button>'
       + '<button class="station-photo-btn" onclick="signUpAccount()">Criar conta</button></div>';
   }
+  renderMuralComposer();
+  renderTimeline();
+  if (currentTab === 'perfil') renderMyProfileTab();
 }
 
 const SCHEDULES = {
@@ -1048,8 +1053,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.10.9';
+const APP_VERSION = '2.10.10';
 const CHANGELOG = [
+  {
+    version: '2.10.10', date: '10/12/2026',
+    items: [
+      'Pra comentar e postar status, agora precisa entrar na conta.',
+    ]
+  },
   {
     version: '2.10.9', date: '10/12/2026',
     items: [
@@ -1384,7 +1395,7 @@ function renderTimeline() {
     const comments = newsComments[nid] || [];
     const open = !!newsCommentsOpen[nid];
     const commentsHtml = open ? `<div class="news-comments">${comments.length ? comments.map(c => newsCommentHtml(c)).join('') : '<div class="empty-comments">Nenhum comentário ainda. Seja o primeiro!</div>'}
-      <div class="news-comment-form"><input class="news-comment-input" id="news-comment-input-${nid}" placeholder="Escreve um comentário..." maxlength="500" onkeydown="if(event.key==='Enter')postNewsComment('${nid}')"><button class="comment-send" onclick="postNewsComment('${nid}')">Enviar</button></div></div>` : '';
+      ${currentUser ? `<div class="news-comment-form"><input class="news-comment-input" id="news-comment-input-${nid}" placeholder="Escreve um comentário..." maxlength="500" onkeydown="if(event.key==='Enter')postNewsComment('${nid}')"><button class="comment-send" onclick="postNewsComment('${nid}')">Enviar</button></div>` : loginToCommentHtml('comentar')}</div>` : '';
     return `
     <article class="news-card">
       <img class="news-img" src="${escapeHtml(img)}" alt="" loading="lazy" onerror="this.style.display='none'" />
@@ -1429,6 +1440,7 @@ function toggleNewsComments(nid) {
   renderTimeline();
 }
 async function postNewsComment(nid) {
+  if (!currentUser) { requireLoginToast('Entra na tua conta pra comentar.'); return; }
   const input = document.getElementById('news-comment-input-' + nid);
   if (!input) return;
   const text = input.value.trim();
@@ -2046,9 +2058,10 @@ function reportCommentsSectionHtml(repId) {
   }).join('') : '<div class="empty-comments">Nenhum comentário ainda. Pergunta ou confirma aqui!</div>';
   return '<div class="station-sec">Comentários do reporte</div>'
     + '<div class="news-comments" style="border-top:none;padding-top:0;margin-top:0">' + items + '</div>'
-    + '<div class="news-comment-form"><input class="news-comment-input" id="report-comment-input" placeholder="Comenta esse reporte..." maxlength="280" value="' + escapeAttrJs(escapeHtml(draft)) + '" oninput="reportCommentDraft = this.value; reportCommentDraftFor = ' + repId + '" onkeydown="if(event.keyCode===13)postReportComment(' + repId + ')"><button class="comment-send" onclick="postReportComment(' + repId + ')">Enviar</button></div>';
+    + (currentUser ? '<div class="news-comment-form"><input class="news-comment-input" id="report-comment-input" placeholder="Comenta esse reporte..." maxlength="280" value="' + escapeAttrJs(escapeHtml(draft)) + '" oninput="reportCommentDraft = this.value; reportCommentDraftFor = ' + repId + '" onkeydown="if(event.keyCode===13)postReportComment(' + repId + ')"><button class="comment-send" onclick="postReportComment(' + repId + ')">Enviar</button></div>' : loginToCommentHtml('comentar'));
 }
 async function postReportComment(repId) {
+  if (!currentUser) { requireLoginToast('Entra na tua conta pra comentar.'); return; }
   const input = document.getElementById('report-comment-input');
   if (!input) return;
   const text = input.value.trim();
@@ -2750,6 +2763,7 @@ async function loadReporterProfiles() {
     reporterProfiles = {};
     (data || []).forEach(p => { if (p.reporter_id) reporterProfiles[p.reporter_id] = p; });
     renderTopReporters();
+    loadComments(); // atualiza os nomes no mural
   } catch (e) { /* sem perfis por enquanto */ }
 }
 
@@ -2818,7 +2832,7 @@ async function openProfile(reporterId) {
     if (nr.ok) userNotes = await nr.json();
   } catch (e) {}
   const notesListHtml = userNotes.length ? userNotes.map(n => '<div class="station-dep"><span>💬 ' + escapeHtml(n.text) + '</span><span class="eta">' + noteTimeLeft(n.created_at) + '</span></div>').join('') : '<div class="station-dep"><span>Sem status no momento</span></div>';
-  const statusPaneHtml = (isMine ? '<div class="news-comment-form"><input class="news-comment-input" id="sheet-note-input" placeholder="Posta uma nota... ex: VLT lotado hoje" maxlength="140" onkeydown="if(event.keyCode===13)postUserNote(\'sheet-\')"><button class="comment-send" onclick="postUserNote(\'sheet-\')">Postar</button></div>' : '') + notesListHtml;
+  const statusPaneHtml = (isMine ? (currentUser ? '<div class="news-comment-form"><input class="news-comment-input" id="sheet-note-input" placeholder="Posta uma nota... ex: VLT lotado hoje" maxlength="140" onkeydown="if(event.keyCode===13)postUserNote(\'sheet-\')"><button class="comment-send" onclick="postUserNote(\'sheet-\')">Postar</button></div>' : loginToCommentHtml('postar uma nota')) : '') + notesListHtml;
   const statsHtml = all.length ? '<div style="display:flex;gap:8px;padding:4px 16px 10px;flex-wrap:wrap">'
     + '<span class="profile-stat"><b>' + all.length + '</b> reporte' + (all.length > 1 ? 's' : '') + '</span>'
     + '<span class="profile-stat">👀 <b>' + viewCount + '</b> visita' + (viewCount === 1 ? '' : 's') + '</span>'
@@ -2901,7 +2915,7 @@ async function renderMyProfileTab() {
       const nr = await fetch(`${SUPABASE_URL}/rest/v1/user_notes?user_id=eq.${encodeURIComponent(myId)}&created_at=gt.${encodeURIComponent(since)}&select=id,text,created_at&order=created_at.desc&limit=10`, { headers: SB });
       if (nr.ok) myNotes = await nr.json();
     } catch (e) {}
-    const statusPaneHtml = '<div class="news-comment-form"><input class="news-comment-input" id="tab-note-input" placeholder="Posta uma nota... ex: VLT lotado hoje" maxlength="140" onkeydown="if(event.keyCode===13)postUserNote(\'tab-\')"><button class="comment-send" onclick="postUserNote(\'tab-\')">Postar</button></div>'
+    const statusPaneHtml = (currentUser ? '<div class="news-comment-form"><input class="news-comment-input" id="tab-note-input" placeholder="Posta uma nota... ex: VLT lotado hoje" maxlength="140" onkeydown="if(event.keyCode===13)postUserNote(\'tab-\')"><button class="comment-send" onclick="postUserNote(\'tab-\')">Postar</button></div>' : loginToCommentHtml('postar uma nota'))
       + (myNotes.length ? myNotes.map(n => '<div class="station-dep"><span>💬 ' + escapeHtml(n.text) + '</span><span class="eta">' + noteTimeLeft(n.created_at) + (canDel ? ' <button class="report-del" title="Apagar nota" onclick="deleteUserNote(' + n.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '<div class="station-dep"><span>Nenhuma nota ativa. Posta a primeira!</span></div>');
     const statsHtml = all.length ? '<div style="display:flex;gap:8px;padding:4px 0 10px;flex-wrap:wrap">'
       + '<span class="profile-stat"><b>' + all.length + '</b> reporte' + (all.length > 1 ? 's' : '') + '</span>'
@@ -2964,6 +2978,7 @@ function switchProfileTab(prefix, tab) {
   root.querySelectorAll('[data-pane]').forEach(p => { p.style.display = (p.dataset.pane === tab) ? '' : 'none'; });
 }
 async function postUserNote(prefix) {
+  if (!currentUser) { requireLoginToast('Entra na tua conta pra postar.'); return; }
   const input = document.getElementById((prefix || 'tab-') + 'note-input');
   if (!input) return;
   const text = input.value.trim();
@@ -2972,7 +2987,7 @@ async function postUserNote(prefix) {
   let mySeq = null;
   try { const v = localStorage.getItem('vlt_reporter_seq'); mySeq = v ? parseInt(v, 10) : null; } catch (e) {}
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/user_notes`, { method: 'POST', headers: SB, body: JSON.stringify({ user_id: myId, user_seq: mySeq, text }) });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/user_notes`, { method: 'POST', headers: currentUser ? await authHeaders() : SB, body: JSON.stringify({ user_id: myId, user_seq: mySeq, text }) });
     if (!r.ok) { notifyToast('Não consegui postar. Tenta de novo.'); return; }
     input.value = '';
     notifyToast('Nota postada — some em 24h.');
@@ -3449,6 +3464,19 @@ async function saveStatus() {
 }
 
 // ── Mural ──
+// ── Login obrigatório pra comentar ──
+function requireLoginToast(msg) { notifyToast(msg); closeTrainDetail(); switchTab('perfil'); }
+function loginToCommentHtml(what) {
+  return '<div class="login-to-comment">🔒 Entra na tua conta pra ' + (what || 'comentar') + '. <button class="comment-send" onclick="closeTrainDetail();switchTab(\'perfil\')">Entrar</button></div>';
+}
+function renderMuralComposer() {
+  const el = document.getElementById('mural-composer');
+  if (!el) return;
+  el.innerHTML = currentUser
+    ? '<textarea class="comment-input" id="comment-input" rows="2" placeholder="Aviso rápido... ex: VLT lotado na estação Dom José"></textarea><button class="comment-send" onclick="postComment()">Enviar</button>'
+    : loginToCommentHtml('avisar no mural');
+}
+
 async function loadComments() {
   try {
     const cutoff = new Date(Date.now()-COMMENT_LIFETIME_HOURS*3600000).toISOString();
@@ -3465,12 +3493,14 @@ function renderComments(comments) {
   const lt = COMMENT_LIFETIME_HOURS*3600000;
   list.innerHTML = comments.map(c=>{
     const age = Date.now()-new Date(c.created_at).getTime();
+    const prof = (c.user_id && reporterProfiles[c.user_id]) || null;
+    const authorName = c.is_admin ? 'Admin' : (prof && prof.nickname ? prof.nickname : 'Usuário');
     const pct = Math.max(0,Math.min(100,100-(age/lt)*100));
     return `<div class="comment-item ${c.is_admin?'admin-comment':''}">
       <div class="comment-avatar ${c.is_admin?'admin':''}">${c.is_admin?'★':'👤'}</div>
       <div class="comment-content">
         <div class="comment-meta">
-          <span class="comment-author ${c.is_admin?'admin':''}">${c.is_admin?'Admin':'Usuário'}</span>
+          <span class="comment-author ${c.is_admin?'admin':''}">${authorName}</span>
           ${c.is_admin?'<span class="admin-badge">ADMIN</span>':''}
           <span class="comment-time">${timeAgo(c.created_at)}</span>
         </div>
@@ -3481,12 +3511,15 @@ function renderComments(comments) {
   }).join('');
 }
 async function postComment() {
+  if (!currentUser) { requireLoginToast('Entra na tua conta pra avisar no mural.'); return; }
   const input = document.getElementById('comment-input');
+  if (!input) return;
   const text  = input.value.trim();
   if (!text) return;
   input.disabled = true;
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/comments`,{method:'POST',headers:SB,body:JSON.stringify({text,is_admin:false})});
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/comments`,{method:'POST',headers:await authHeaders(),body:JSON.stringify({text,user_id:currentUser.id,is_admin:isAdminUser===true})});
+    if (!r.ok) throw new Error('falhou');
     input.value='';
     await loadComments();
   } catch(e) { alert('Erro ao enviar aviso.'); }
