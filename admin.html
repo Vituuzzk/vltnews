@@ -241,6 +241,15 @@
     </div>
 
     <div class="card">
+      <div class="card-header"><span>👥</span><h2>Usuários</h2></div>
+      <div class="card-body">
+        <div class="comments-list" id="users-list">
+          <div class="empty-msg">Carregando usuários...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
       <div class="card-header"><span>🔗</span><h2>Links</h2></div>
       <div class="card-body">
         <div id="links-editor"></div>
@@ -697,6 +706,46 @@ async function loadReporterProfilesAdmin() {
   } catch (e) {}
 }
 
+// ── Usuários: todos os perfis, com @, reportes e sugestões ──
+async function loadUsersList() {
+  const list = document.getElementById('users-list');
+  if (!list) return;
+  try {
+    const [pRes, rRes, sRes] = await Promise.all([
+      fetch(`${SUPABASE_URL}/rest/v1/reporter_profiles?select=reporter_id,username,nickname,avatar_url,bio,reporter_seq,updated_at&order=updated_at.desc`, { headers: SB }),
+      fetch(`${SUPABASE_URL}/rest/v1/community_reports?select=reporter_id`, { headers: SB }),
+      fetch(`${SUPABASE_URL}/rest/v1/suggestions?select=reporter_id`, { headers: SB }),
+    ]);
+    const profiles = await pRes.json();
+    const reports = await rRes.json();
+    const suggs = await sRes.json();
+    const repCount = {}, sugCount = {};
+    (reports || []).forEach(r => { if (r.reporter_id) repCount[r.reporter_id] = (repCount[r.reporter_id] || 0) + 1; });
+    (suggs || []).forEach(sg => { if (sg.reporter_id) sugCount[sg.reporter_id] = (sugCount[sg.reporter_id] || 0) + 1; });
+    if (!profiles || !profiles.length) { list.innerHTML = '<div class="empty-msg">Nenhum usuário ainda.</div>'; return; }
+    list.innerHTML = profiles.map(p => {
+      const name = p.nickname || (p.username ? '@' + p.username : null) || ('Usuário #' + String(p.reporter_seq || 0).padStart(3, '0'));
+      const isV = verifiedReporters.has(p.reporter_id);
+      const av = p.avatar_url
+        ? `<img src="${escapeAttr(p.avatar_url)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover" />`
+        : `<div style="width:34px;height:34px;border-radius:50%;background:var(--panel);display:flex;align-items:center;justify-content:center;font-weight:700">${escapeHtml((name || '?')[0].toUpperCase())}</div>`;
+      return `<div class="comment-item">
+        <div style="display:flex;gap:10px;align-items:center;flex:1;min-width:0">
+          ${av}
+          <div style="min-width:0">
+            <div style="font-weight:700">${escapeHtml(name)} ${isV ? VERIFIED_SVG : ''}</div>
+            <div style="font-size:0.8rem;color:var(--muted)">${p.username ? '@' + escapeHtml(p.username) + ' · ' : ''}${repCount[p.reporter_id] || 0} reportes · ${sugCount[p.reporter_id] || 0} sugestões${p.bio ? ' · ' + escapeHtml(p.bio) : ''}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="verify-btn" onclick="openEditProfile('${p.reporter_id.replace(/'/g,"\\'")}')">✏️ Editar perfil</button>
+          <button class="verify-btn" onclick="deleteReporterProfile('${p.reporter_id.replace(/'/g,"\\'")}')">🗑️ perfil</button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) { list.innerHTML = '<div class="empty-msg">Não consegui carregar os usuários.</div>'; }
+}
+
 async function deleteReporterProfile(reporterId) {
   if (!reporterId || !confirm('Apagar o perfil público deste colaborador?')) return;
   try {
@@ -705,6 +754,7 @@ async function deleteReporterProfile(reporterId) {
     delete reporterProfilesAdmin[reporterId];
     showToast('Perfil apagado.');
     await loadCommunityReportsList();
+    await loadUsersList();
   } catch (e) { showToast('Erro ao apagar o perfil.'); }
 }
 
@@ -742,6 +792,7 @@ async function saveEditProfile() {
     showToast('Perfil atualizado!');
     closeEditProfile();
     await loadCommunityReportsList();
+    await loadUsersList();
   } catch (e) { showToast('Não consegui salvar. Tenta de novo.'); }
 }
 
@@ -988,6 +1039,7 @@ function escapeAttr(t)  { return String(t).replace(/"/g,'&quot;'); }
 async function initAdmin() {
   await Promise.all([loadStatus(), loadLinks(), loadComments(), loadSchedules(), loadDelays(), loadVerifiedReporters()]);
   await loadCommunityReportsList();
+  await loadUsersList();
   updateClock();
   setInterval(updateClock,   1000);
   setInterval(loadComments,  60000);
