@@ -986,17 +986,23 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.10.0';
+const APP_VERSION = '2.10.1';
 const CHANGELOG = [
   {
-    version: '2.10.0', date: '10/12/2026',
+    version: '2.10.1', date: '10/12/2026', admin: true,
+    items: [
+      'Novidades do site agora só mostram o que é público, com texto mais simples.',
+    ]
+  },
+  {
+    version: '2.10.0', date: '10/12/2026', admin: true,
     items: [
       'Admin mais forte: nada de senha no código do site — o admin agora entra com a conta do site.',
       'O banco agora trava as tabelas de admin: só quem é admin muda status, horários, links e selos.',
     ]
   },
   {
-    version: '2.9.1', date: '10/12/2026',
+    version: '2.9.1', date: '10/12/2026', admin: true,
     items: [
       'Central do ADM: agora o admin pode editar qualquer perfil — @user, senha, apelido, bio e foto.',
     ]
@@ -1004,213 +1010,208 @@ const CHANGELOG = [
   {
     version: '2.9.0', date: '10/12/2026',
     items: [
-      'Contas com user e senha: teu perfil agora é teu de verdade — só quem tá logado com a conta edita o perfil (o banco bloqueia qualquer outra pessoa).',
-      'Nova aba "Minha conta" na Comunidade: cria tua conta com @user e senha, entra e sai quando quiser.',
-      'Quem já reportava não perde nada: ao entrar, teus reportes, sugestões e visitas passam pra tua conta.',
-      'O @user aparece no teu perfil e no ranking.',
+      'Agora dá pra criar uma conta com @user e senha — teu perfil fica só teu.',
+      'Quem já reportava não perde nada: ao entrar, teus reportes e sugestões passam pra tua conta.',
+      'Teu @user aparece no perfil e no ranking.',
     ]
   },
   {
     version: '2.8.1', date: '10/12/2026',
     items: [
-      'Perfil completo: agora o perfil reúne tudo que a pessoa faz — reportes e sugestões enviadas ficam salvos nele, e só a própria pessoa pode editar ou apagar o que é dela.',
+      'Teu perfil agora reúne tudo que tu faz: reportes e sugestões num só lugar.',
     ]
   },
   {
     version: '2.8.0', date: '10/12/2026',
     items: [
-      'Aba Comunidade: todos os perfis da galera num só lugar, com ranking completo, medalhas e visitas ao perfil.',
-      'Visitas ao perfil: cada perfil mostra quantas pessoas já visitaram (1 visita por pessoa).',
-      'Apagar o próprio reporte: quem reportou pode apagar na hora, no próprio perfil (botão 🗑️).',
-      'Sugestões: caixa de ideias da galera — manda a tua e apaga se mudar de ideia.',
-      'Novidades como notificação: quando sair versão nova, aparece um aviso no topo com o que mudou.',
-      'Mais cores: estações no mapa com a cor da linha (roxo onde as 2 passam), títulos e ícones coloridos, barra de navegação com cor por aba.',
-      'Sem repetição: o ranking saiu da aba do Mapa e agora vive só na Comunidade.',
+      'Aba Comunidade: os perfis da galera, o ranking e as visitas, tudo num lugar.',
+      'Agora dá pra apagar o próprio reporte, no perfil.',
+      'Caixa de sugestões: manda tua ideia pra melhorar o site.',
+      'Quando sair novidade, aparece um aviso no topo.',
+      'Mapa e telas com mais cor.',
     ]
   },
   {
     version: '2.7.0', date: '10/12/2026',
     items: [
-      'Próximas partidas e cronômetro na aba do Mapa: cada linha mostra a próxima saída e em quantos minutos, atualizando junto com o Início.',
-      'O trem no mapa agora diz a próxima parada: uma etiqueta em cima do 🚃 mostra pra onde ele vai e em quantos minutos chega (ou onde ele está parado).',
-      'Perfil melhorado: total de reportes, quantos em cada linha, estação que mais reporta e desde quando — e os últimos reportes com o selo da linha.',
+      'O mapa agora mostra a próxima saída e em quantos minutos.',
+      'O trem no mapa diz pra onde vai e quando chega.',
+      'Perfil com estatísticas: quantos reportes, em qual linha e desde quando.',
     ]
   },
   {
     version: '2.6.1', date: '10/12/2026',
     items: [
-      'Correção: a barra de navegação não aparecia pra quem já tinha o site instalado — o app estava abrindo a versão antiga salva no aparelho. Agora a página sempre busca a versão nova na internet (o resto continua rápido e funcionando offline).',
+      'A barra de navegação agora aparece direito pra quem já tinha o site instalado.',
     ]
   },
   {
     version: '2.6.0', date: '10/12/2026',
     items: [
-      'Abas de verdade: a barra agora troca de tela — Início (próximas partidas, status e links), Trem (rastreador), Mapa (mapa e ranking), Notícias (feed e mural) e Horários — cada coisa no seu lugar, sem rolagem infinita.',
+      'A barra agora troca de tela: cada coisa no seu lugar, sem rolagem infinita.',
     ]
   },
   {
     version: '2.5.2', date: '10/12/2026',
     items: [
-      'Ícones de verdade no site todo (Material Symbols): barra de navegação, títulos das seções, botão de perfil e botão de instalar o app — sem mais emojis genéricos.',
+      'Ícones novos no site todo.',
     ]
   },
   {
     version: '2.5.1', date: '10/12/2026',
     items: [
-      'Links com os ícones reais das redes sociais (Instagram, WhatsApp, Facebook, YouTube...) em vez de emojis genéricos — o logo de cada rede aparece no botão.',
+      'Os links agora mostram o logo de cada rede social.',
     ]
   },
   {
     version: '2.5.0', date: '10/12/2026',
     items: [
-      'Barra de navegação embaixo, estilo app: Início, Trem, Mapa, Notícias e Horários — toca e rola direto pra seção, e o botão acende conforme você rola a página.',
+      'Barra de navegação embaixo, estilo app.',
     ]
   },
   {
     version: '2.4.2', date: '10/12/2026',
     items: [
-      'Notificações instantâneas: quando o status de uma linha muda, todo mundo é avisado na hora (Realtime); se a conexão em tempo real falhar, a checagem agora é a cada 10 s (antes era 2 min).',
-      'Alertas de chegada do trem também passaram a ser checados a cada 10 s (antes 30 s).',
+      'O status de uma linha agora atualiza na hora pra todo mundo.',
     ]
   },
   {
     version: '2.4.1', date: '10/12/2026',
     items: [
-      'Pessoas online agora ficou instantâneo: entra e sai na hora (Realtime); se a conexão em tempo real falhar, volta a atualizar a cada 10 s.',
+      'O contador de pessoas online agora atualiza na hora.',
     ]
   },
   {
     version: '2.4.0', date: '10/12/2026',
     items: [
-      'Perfis dos colaboradores: cada um edita o próprio perfil (apelido, foto e bio) no botão "Meu perfil".',
-      'Tocar no nome de alguém no ranking ou nos reportes abre o perfil da pessoa, com selo de verificado, posição no ranking e últimos reportes.',
-      'O admin pode apagar um perfil público na lista de reportes.',
+      'Perfis dos colaboradores: apelido, foto e bio.',
+      'Tocar no nome de alguém abre o perfil da pessoa.',
     ]
   },
   {
     version: '2.3.0', date: '10/12/2026',
     items: [
-      'Linha do Tempo agora é um feed de jornal: cada notícia vira um cartão com foto, tag, título e texto.',
-      'Não dá mais pra selecionar/copiar as palavras do site sem querer — os cliques não são mais atrapalhados pela seleção de texto.',
+      'A Linha do Tempo virou um feed com foto e texto.',
+      'Não dá mais pra selecionar o texto do site sem querer.',
     ]
   },
   {
     version: '2.2.1', date: '10/12/2026',
     items: [
-      'Selo de verificação agora igual ao do Instagram: círculo azul com check branco.',
+      'Selo de verificação igual ao do Instagram.',
     ]
   },
   {
     version: '2.2.0', date: '10/12/2026',
     items: [
-      'Domingo: aviso de que não há operação regular aos domingos; próximas partidas mostram a primeira de segunda.',
-      'Top colaboradores: ranking de quem mais reporta o trem.',
-      'PWA: dá pra instalar o site na tela inicial como aplicativo.',
-      'Quando o status de uma linha muda, o site avisa com som e mensagem.',
-      'Pessoas online agora, visível pra todo mundo no Status operacional.',
-      'Fotos da comunidade nas páginas das estações: qualquer um pode enviar uma foto.',
+      'Aviso de domingo sem operação regular.',
+      'Ranking de quem mais reporta o trem.',
+      'Dá pra instalar o site como aplicativo.',
+      'O site avisa quando o status de uma linha muda.',
+      'Quantas pessoas estão online agora.',
+      'Fotos da comunidade nas páginas das estações.',
     ]
   },
   {
     version: '2.1.0', date: '10/12/2026',
     items: [
-      'Clique no mapa corrigido: o menu de segurar não fecha mais sozinho e o toque no trem/estação não abre o menu errado.',
-      'Mapa travado em Sobral: não dá mais pra arrastar pra fora da cidade.',
-      'Nova seção Status operacional, com cada linha operando, com atraso ou fora de operação.',
-      'Página de cada estação: foto do VLT, endereço, status da linha, próximas passagens e diagrama da linha.',
+      'Cliques no mapa corrigidos.',
+      'Mapa travado em Sobral.',
+      'Nova seção com o status de cada linha.',
+      'Página de cada estação: foto, endereço, próximas passagens e como chegar.',
     ]
   },
   {
     version: '2.0.0', date: '10/12/2026',
     items: [
-      'Visual profissional: mapa escuro, topo fixo com desfoque, cartões com sombra e cantos maiores, animações de entrada e contagem com pulso.',
-      'O trem agora desliza suave no mapa, atualizado a cada segundo.',
+      'Visual novo: mapa escuro e telas mais limpas.',
+      'O trem agora desliza suave no mapa.',
     ]
   },
   {
     version: '1.9.0', date: '10/12/2026',
     items: [
-      'Segurar no mapa abre opções: reportar "O trem está aqui", "Estou aqui" e "Meu destino", com alerta sonoro (bi-bi) quando o VLT chegar perto.',
-      'Vários reportes na mesma estação mostram quantas pessoas confirmaram o trem ali.',
+      'Segurar no mapa abre opções: dizer onde o trem tá e avisar quando ele chegar perto.',
+      'Quando mais gente confirma o trem na mesma estação, aparece a confirmação.',
     ]
   },
   {
     version: '1.8.0', date: '10/12/2026',
     items: [
-      'Ao tocar no trem do mapa, abre uma janela com linha, sentido, última estação, próxima parada e horário estimado.',
+      'Tocar no trem abre os detalhes: linha, sentido, próxima parada e horário.',
     ]
   },
   {
     version: '1.7.0', date: '10/12/2026',
     items: [
-      'Nova seção Próximas partidas no topo, com a próxima saída de cada linha e contagem regressiva em minutos.',
+      'Nova seção com as próximas partidas e a contagem em minutos.',
     ]
   },
   {
     version: '1.6.2', date: '10/12/2026',
     items: [
-      'Banco de dados migrado para a conta do Vituuzzk; atualização de status por linha corrigida.',
+      'Status de cada linha agora atualiza certinho.',
     ]
   },
   {
     version: '1.6.1', date: '10/12/2026',
     items: [
-      'O mapa agora mostra os 2 VLTs ao mesmo tempo, um em cada linha.',
+      'O mapa agora mostra os 2 VLTs ao mesmo tempo.',
     ]
   },
   {
     version: '1.6.0', date: '10/12/2026',
     items: [
-      'Novo Mapa com o trilho real do VLT de Sobral e as 12 paradas, com a posição do VLT andando no trilho.',
+      'Mapa novo com o trilho real do VLT e as 12 paradas.',
     ]
   },
   {
     version: '1.5.0', date: '10/12/2026',
     items: [
-      'Nova Linha do Tempo com as notícias do VLT de Sobral, atualizada diariamente.',
+      'Linha do Tempo com as notícias do VLT, atualizada todo dia.',
     ]
   },
   {
     version: '1.4.1', date: '15/08/2026',
     items: [
-      'O apelido de quem reporta não fica mais público — agora cada pessoa aparece como um número (ex: Usuário #003). O apelido continua visível só pra você, no admin, pra ajudar a decidir quem verificar.',
+      'Quem reporta agora aparece como número (Usuário #003), não pelo apelido.',
     ]
   },
   {
     version: '1.4.0', date: '15/08/2026',
     items: [
-      'Status/atraso oficial agora aparece nos dois modos (Oficial e Comunidade), não só no Oficial.',
-      'Reporte da comunidade ganhou campo de comentário opcional, visível pra quem for conferir.',
-      'Cada pessoa que reporta ganha um ID próprio (salvo no aparelho) e o admin pode dar um selo de "verificado" pra quem reporta direitinho.',
+      'O status aparece nos dois modos do rastreador.',
+      'Dá pra escrever um comentário ao reportar.',
+      'Quem reporta direto ganha selo de verificado.',
     ]
   },
   {
     version: '1.3.0', date: '15/08/2026',
     items: [
-      'Reportes da comunidade agora informam o sentido (ida/volta) na hora de reportar, em vez do site tentar adivinhar.',
-      'Campo de apelido opcional ao reportar, salvo neste aparelho.',
+      'Ao reportar, dá pra dizer o sentido (ida ou volta).',
+      'Apelido opcional ao reportar.',
     ]
   },
   {
     version: '1.2.0', date: '15/08/2026',
     items: [
-      'Modo Comunidade: depois de um reporte, o boneco passa a andar sozinho seguindo a grade a partir do ponto real informado.',
-      'Atraso manual por linha no admin, com reset automático à meia-noite.',
-      'Correção: o status no topo ficava travado sempre em "Sul", mesmo trocando de linha no rastreador.',
+      'Modo Comunidade: o trem anda sozinho seguindo os reportes.',
+      'Atraso manual por linha, que reseta à meia-noite.',
+      'Correção: o status no topo não ficava mais travado na Sul.',
     ]
   },
   {
     version: '1.1.0', date: '15/08/2026',
     items: [
-      'Novo toggle Oficial / Comunidade no rastreador.',
-      'Selo "AO VIVO" trocado por "SIMULADO" (oficial) e "COMUNIDADE" (comunidade), com aviso de que é uma simulação.',
+      'Dá pra trocar entre o modo Oficial e o Comunidade.',
+      'Selos "AO VIVO", "SIMULADO" e "COMUNIDADE" no rastreador.',
     ]
   },
 ];
 
 function renderChangelog() {
   document.getElementById('app-version').textContent = APP_VERSION;
-  document.getElementById('changelog-list').innerHTML = CHANGELOG.map(entry => `
+  document.getElementById('changelog-list').innerHTML = CHANGELOG.filter(e => !e.admin).map(entry => `
     <div class="changelog-item">
       <span class="changelog-version">v${entry.version}</span><span class="changelog-date">${entry.date}</span>
       <ul>${entry.items.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>
@@ -2652,13 +2653,13 @@ async function deleteSuggestion(id) {
 function checkNewsNotify() {
   let seen = null;
   try { seen = localStorage.getItem('vlt_seen_version'); } catch (e) {}
-  if (seen === APP_VERSION) return;
-  const entry = (typeof CHANGELOG !== 'undefined') ? CHANGELOG.find(c => c.version === APP_VERSION) : null;
+  const entry = (typeof CHANGELOG !== 'undefined') ? CHANGELOG.find(c => !c.admin) : null;
   if (!entry) return;
+  if (seen === entry.version) return;
   if (!seen) { try { localStorage.setItem('vlt_seen_version', APP_VERSION); } catch (e) {} return; } // primeira visita: não notifica
   const el = document.getElementById('news-notify');
   if (!el) return;
-  document.getElementById('news-notify-text').innerHTML = '<b>✨ Novidades da v' + APP_VERSION + ':</b> ' + entry.items.slice(0, 2).map(escapeHtml).join(' · ');
+  document.getElementById('news-notify-text').innerHTML = '<b>✨ Novidade:</b> ' + entry.items.slice(0, 2).map(escapeHtml).join(' · ');
   el.style.display = 'flex';
 }
 function dismissNewsNotify() {
