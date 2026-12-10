@@ -380,6 +380,7 @@
     #bottom-nav button[data-tab="comunidade"].active { color: #a78bfa; }
     #bottom-nav button[data-tab="noticias"].active { color: #f59e0b; }
     #bottom-nav button[data-tab="horarios"].active { color: #6aa9ff; }
+    #bottom-nav button[data-tab="perfil"].active { color: #ec4899; }
     .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; font-size: 1.3rem; line-height: 1; vertical-align: middle; }
     .card-header .material-symbols-outlined { font-size: 1.25rem; background: rgba(35,164,85,.16); color: var(--green2); padding: 6px; border-radius: 10px; }
     #sec-ranking .card-header .material-symbols-outlined { background: rgba(139,92,246,.18); color: #a78bfa; }
@@ -581,7 +582,6 @@
       <span class="badge">TRILHOS E PARADAS</span>
     </div>
     <div class="map-body">
-      <div id="map-next-departures"></div>
       <div class="map-alert-chip" id="map-alert-chip"></div>
       <div id="map"></div>
       <div class="map-legend">
@@ -602,13 +602,21 @@
     <div class="comments-body" id="account-box"><div class="empty-comments">Carregando...</div></div>
   </div>
 
+  <!-- MEU PERFIL -->
+  <div class="card" id="sec-perfil">
+    <div class="card-header">
+      <span class="material-symbols-outlined">person</span><h2>Meu perfil</h2><span class="badge">VOCÊ</span>
+    </div>
+    <div class="comments-body" id="my-profile-box"><div class="empty-comments">Carregando teu perfil...</div></div>
+  </div>
+
   <!-- TOP COLABORADORES -->
   <div class="card" id="sec-ranking">
     <div class="card-header">
       <span class="material-symbols-outlined">group</span><h2>Comunidade</h2><span class="badge">COLABORADORES</span>
     </div>
     <div id="top-reporters"><div class="top-empty">Carregando...</div></div>
-    <div class="card-footer">Quem mais reporta o trem ajuda todo mundo a saber onde ele está.<br /><button class="station-photo-btn" onclick="openMyProfile()" style="margin-top:10px"><span class="material-symbols-outlined" style="font-size:1rem;vertical-align:-3px">person</span> Meu perfil</button></div>
+    <div class="card-footer">Quem mais reporta o trem ajuda todo mundo a saber onde ele está.<br /><button class="station-photo-btn" onclick="switchTab('perfil')" style="margin-top:10px"><span class="material-symbols-outlined" style="font-size:1rem;vertical-align:-3px">person</span> Meu perfil</button></div>
   </div>
 
   <!-- SUGESTÕES -->
@@ -695,6 +703,7 @@
   <button data-tab="comunidade" onclick="switchTab('comunidade')"><span class="material-symbols-outlined">group</span>Comunidade</button>
   <button data-tab="noticias" onclick="switchTab('noticias')"><span class="material-symbols-outlined">newspaper</span>Notícias</button>
   <button data-tab="horarios" onclick="switchTab('horarios')"><span class="material-symbols-outlined">schedule</span>Horários</button>
+  <button data-tab="perfil" onclick="switchTab('perfil')"><span class="material-symbols-outlined">person</span>Perfil</button>
 </nav>
 
 <!-- STATUS MODAL -->
@@ -1026,8 +1035,15 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.10.5';
+const APP_VERSION = '2.10.6';
 const CHANGELOG = [
+  {
+    version: '2.10.6', date: '10/12/2026',
+    items: [
+      'Nova aba Perfil: tua conta e teu perfil num lugar só, tipo rede social.',
+      'O Mapa agora mostra só o mapa — as partidas ficam só no Início.',
+    ]
+  },
   {
     version: '2.10.5', date: '10/12/2026',
     items: [
@@ -1361,7 +1377,7 @@ function newsCommentHtml(c) {
   return `<div class="news-comment"><div class="rank-avatar">${avatarHtml(prof, c.user_seq || 0, 30)}</div><div class="news-comment-body"><div class="news-comment-name">${escapeHtml(name)} <span class="news-comment-time">${timeAgo(c.created_at)}</span>${canDel ? ` <button class="report-del" title="Apagar comentário" onclick="deleteNewsComment(${c.id}, '${c.news_id}')">🗑️</button>` : ''}</div><div class="news-comment-text">${escapeHtml(c.text)}</div></div></div>`;
 }
 async function toggleNewsLike(nid) {
-  if (!currentUser) { notifyToast('Entra na tua conta pra curtir.'); switchTab('comunidade'); return; }
+  if (!currentUser) { notifyToast('Entra na tua conta pra curtir.'); switchTab('perfil'); return; }
   const uid = currentUser.id;
   const liked = (newsLikes[nid] || new Set()).has(uid);
   try {
@@ -1504,7 +1520,6 @@ function initMap() {
   mapObj.on('click', () => { if (Date.now() - pressMenuOpenedAt < 800) return; closePressMenu(); });
   updateTrainMarker();
   renderNextDepartures();
-  renderMapNextDepartures();
 }
 
 function pointAlongPolyline(poly, frac) {
@@ -2030,21 +2045,6 @@ function renderNextDepartures() {
 }
 
 // ── Próximas partidas compactas na aba do Mapa ──
-function renderMapNextDepartures() {
-  const el = document.getElementById('map-next-departures');
-  if (!el) return;
-  el.innerHTML = [['sul', 'Sul'], ['norte', 'Norte']].map(([line, label]) => {
-    const { first, tomorrow } = nextDeparturesForLine(line);
-    const inMin = tomorrow ? null : Math.max(0, first.start - effectiveNowMin(line));
-    const when = tomorrow ? ('primeira ' + (isSunday() ? 'segunda' : 'amanhã') + ' às ' + first.timeStr)
-      : inMin <= 0 ? 'saindo agora'
-      : 'em ' + inMin + ' min · ' + first.timeStr;
-    return '<div class="map-dep"><span class="next-dep-badge ' + line + '">' + label.toUpperCase() + '</span>'
-      + '<span class="map-dep-route">' + escapeHtml(first.origin) + ' → ' + escapeHtml(first.dest) + '</span>'
-      + '<span class="map-dep-when">' + when + '</span></div>';
-  }).join('');
-}
-
 // ── Rastreador ──
 function findTripState(line, atMin, forceDir) {
   const data = SCHEDULES[line];
@@ -2665,9 +2665,7 @@ function myReporterId() {
 }
 
 function openMyProfile() {
-  if (currentUser) { openProfile(currentUser.id); return; }
-  notifyToast('Entra ou cria tua conta pra ver teu perfil.');
-  switchTab('comunidade');
+  switchTab('perfil');
 }
 
 let currentProfileId = null;
@@ -2736,9 +2734,68 @@ async function openProfile(reporterId) {
   document.getElementById('train-sheet-backdrop').classList.add('open');
 }
 
+// ── Aba Perfil: teu perfil na tela, tipo rede social ──
+async function renderMyProfileTab() {
+  const box = document.getElementById('my-profile-box');
+  if (!box) return;
+  const myId = myReporterId();
+  if (!myId) { box.innerHTML = '<div class="empty-comments">Cria tua conta ali em cima pra ter teu perfil.</div>'; return; }
+  box.innerHTML = '<div class="empty-comments">Carregando teu perfil...</div>';
+  try {
+    const prof = reporterProfiles[myId] || null;
+    const rankEntry = topReporters.find(t => t.reporter_id === myId);
+    const seq = (prof && prof.reporter_seq) || (rankEntry && rankEntry.seq) || null;
+    const verified = (typeof verifiedReporters !== 'undefined' && verifiedReporters) ? verifiedReporters.has(myId) : false;
+    const name = (prof && prof.nickname) ? prof.nickname : (seq ? 'Usuário #' + String(seq).padStart(3, '0') : 'Colaborador');
+    const bio = (prof && prof.bio) ? prof.bio : 'Colaborador do VLT NEWS — reporta onde o trem está pra ajudar todo mundo.';
+    const canDel = !!currentUser;
+    let all = [];
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?reporter_id=eq.${encodeURIComponent(myId)}&select=id,station,line,reported_at&order=reported_at.desc&limit=200`, { headers: SB });
+      if (r.ok) all = await r.json();
+    } catch (e) {}
+    const recent = all.slice(0, 5);
+    const sulCount = all.filter(x => x.line === 'sul').length;
+    const norteCount = all.filter(x => x.line === 'norte').length;
+    const stationCounts = {};
+    all.forEach(x => { if (x.station) stationCounts[x.station] = (stationCounts[x.station] || 0) + 1; });
+    const topStation = Object.keys(stationCounts).sort((a, b) => stationCounts[b] - stationCounts[a])[0] || null;
+    const since = all.length ? new Date(all[all.length - 1].reported_at).toLocaleDateString('pt-BR') : null;
+    let viewCount = 0;
+    try {
+      const vr = await fetch(`${SUPABASE_URL}/rest/v1/profile_views?profile_id=eq.${encodeURIComponent(myId)}&select=viewer_id&limit=1000`, { headers: SB });
+      if (vr.ok) viewCount = (await vr.json()).length;
+    } catch (e) {}
+    let mySuggestions = [];
+    try {
+      const sr = await fetch(`${SUPABASE_URL}/rest/v1/suggestions?reporter_id=eq.${encodeURIComponent(myId)}&select=id,text,created_at&order=created_at.desc&limit=10`, { headers: SB });
+      if (sr.ok) mySuggestions = await sr.json();
+    } catch (e) {}
+    const suggHtml = mySuggestions.length ? mySuggestions.map(sg => '<div class="station-dep"><span>💡 ' + escapeHtml(sg.text) + '</span><span class="eta">' + timeAgo(sg.created_at) + (canDel ? ' <button class="report-del" title="Apagar sugestão" onclick="deleteSuggestion(' + sg.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '';
+    const statsHtml = all.length ? '<div style="display:flex;gap:8px;padding:4px 0 10px;flex-wrap:wrap">'
+      + '<span class="profile-stat"><b>' + all.length + '</b> reporte' + (all.length > 1 ? 's' : '') + '</span>'
+      + '<span class="profile-stat">👀 <b>' + viewCount + '</b> visita' + (viewCount === 1 ? '' : 's') + '</span>'
+      + '<span class="profile-stat"><b>' + sulCount + '</b> Sul · <b>' + norteCount + '</b> Norte</span>'
+      + (topStation ? '<span class="profile-stat">📍 Mais reporta: <b>' + escapeHtml(STATION_FULL[topStation] || topStation) + '</b></span>' : '')
+      + (since ? '<span class="profile-stat">Desde ' + since + '</span>' : '')
+      + '</div>' : '';
+    const rankIdx = topReporters.findIndex(t => t.reporter_id === myId);
+    const recentHtml = recent.length ? recent.map(x => '<div class="station-dep"><span>' + (x.line ? '<span class="next-dep-badge ' + x.line + '" style="font-size:0.6rem;padding:2px 6px">' + (x.line === 'sul' ? 'SUL' : 'NORTE') + '</span> ' : '') + '📍 ' + escapeHtml(STATION_FULL[x.station] || x.station) + '</span><span class="eta">' + timeAgo(x.reported_at) + (canDel && x.id ? ' <button class="report-del" title="Apagar este reporte" onclick="deleteMyReport(' + x.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '<div class="station-dep"><span>Nenhum reporte ainda — reporta o trem no mapa!</span></div>';
+    box.innerHTML =
+      '<div style="display:flex;gap:14px;align-items:center;padding:6px 0 4px">' + avatarHtml(prof, seq, 64)
+      + '<div><h3 style="margin:0;font-size:1.15rem">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge(17) + '</span>' : '') + '</h3>'
+      + '<div style="font-size:0.8rem;color:var(--muted)">' + ((prof && prof.username) ? '@' + escapeHtml(prof.username) + ' · ' : '') + (seq ? 'Usuário #' + String(seq).padStart(3, '0') : '') + (rankIdx >= 0 ? ' · 🏆 ' + (rankIdx + 1) + 'º no ranking' : '') + '</div></div></div>'
+      + '<div style="padding:10px 0;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>'
+      + statsHtml
+      + '<div class="station-sec">Últimos reportes</div>' + recentHtml
+      + (mySuggestions.length ? '<div class="station-sec">Sugestões enviadas</div>' + suggHtml : '')
+      + '<div class="station-actions">' + (currentUser ? '<button onclick="openProfileEditor()">✏️ Editar meu perfil</button>' : '<button onclick="document.getElementById(\'sec-conta\').scrollIntoView({behavior:\'smooth\'})">Cria tua conta pra editar o perfil</button>') + '</div>';
+  } catch (e) { box.innerHTML = '<div class="empty-comments">Não consegui carregar teu perfil.</div>'; }
+}
+
 async function deleteMyReport(id) {
   if (!id) return;
-  if (!currentUser) { notifyToast('Entra na tua conta pra apagar.'); switchTab('comunidade'); return; }
+  if (!currentUser) { notifyToast('Entra na tua conta pra apagar.'); switchTab('perfil'); return; }
   if (!confirm('Apagar este reporte?')) return;
   const myId = myReporterId();
   try {
@@ -2746,7 +2803,8 @@ async function deleteMyReport(id) {
     if (!r.ok) { notifyToast('Não consegui apagar. Tenta de novo.'); return; }
     notifyToast('Reporte apagado.');
     loadTopReporters();
-    openProfile(myId);
+    if (document.getElementById('train-sheet').classList.contains('open')) openProfile(myId);
+    else if (currentTab === 'perfil') renderMyProfileTab();
   } catch (e) { notifyToast('Não consegui apagar. Tenta de novo.'); }
 }
 
@@ -2787,14 +2845,15 @@ async function postSuggestion() {
 }
 async function deleteSuggestion(id) {
   if (!id) return;
-  if (!currentUser) { notifyToast('Entra na tua conta pra apagar.'); switchTab('comunidade'); return; }
+  if (!currentUser) { notifyToast('Entra na tua conta pra apagar.'); switchTab('perfil'); return; }
   if (!confirm('Apagar esta sugestão?')) return;
   const myId = myReporterId();
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/suggestions?id=eq.${id}&reporter_id=eq.${encodeURIComponent(myId)}`, { method: 'DELETE', headers: await authHeaders() });
     if (!r.ok) { notifyToast('Não consegui apagar. Tenta de novo.'); return; }
     loadSuggestions();
-    if (currentProfileId) openProfile(currentProfileId);
+    if (document.getElementById('train-sheet').classList.contains('open') && currentProfileId) openProfile(currentProfileId);
+    else if (currentTab === 'perfil') renderMyProfileTab();
   } catch (e) { notifyToast('Não consegui apagar. Tenta de novo.'); }
 }
 
@@ -2820,7 +2879,7 @@ function dismissNewsNotify() {
 function openProfileEditor() {
   if (!currentUser) {
     notifyToast('Cria tua conta primeiro pra ter teu perfil.');
-    switchTab('comunidade');
+    switchTab('perfil');
     return;
   }
   const myId = myReporterId();
@@ -2903,12 +2962,13 @@ async function saveProfile() {
 
 // ── v2.6.0: abas de verdade — uma tela por seção ──
 const TABS = {
-  inicio: ['sec-inicio', 'sec-status', 'sec-links'],
+  inicio: ['sec-inicio', 'sec-status'],
   trem: ['sec-rastreador'],
   mapa: ['sec-mapa'],
-  comunidade: ['sec-conta', 'sec-ranking', 'sec-sugestoes'],
+  comunidade: ['sec-ranking', 'sec-sugestoes', 'sec-links'],
   noticias: ['sec-noticias', 'sec-mural'],
   horarios: ['sec-horarios'],
+  perfil: ['sec-conta', 'sec-perfil'],
 };
 let currentTab = 'inicio';
 function switchTab(tab) {
@@ -2926,6 +2986,7 @@ function switchTab(tab) {
   if (banner) banner.style.display = (tab === 'inicio' && isSunday()) ? 'block' : 'none';
   document.querySelectorAll('#bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (tab === 'perfil') renderMyProfileTab();
   if (tab === 'mapa') {
     // o Leaflet perde o tamanho quando o mapa fica escondido; recalcula ao mostrar
     setTimeout(() => { try { if (typeof mapObj !== 'undefined' && mapObj) mapObj.invalidateSize(); } catch (e) {} }, 60);
@@ -3139,7 +3200,7 @@ function applyHeaderStatus() {
 }
 
 function openStatusModal()  {
-  if (!currentUser) { notifyToast('Entra na tua conta pra mudar o status.'); switchTab('comunidade'); return; }
+  if (!currentUser) { notifyToast('Entra na tua conta pra mudar o status.'); switchTab('perfil'); return; }
   document.getElementById('status-modal').classList.add('open'); document.getElementById('modal-error').style.display='none';
 }
 function closeStatusModal() { document.getElementById('status-modal').classList.remove('open'); }
@@ -3353,7 +3414,7 @@ async function init() {
   setInterval(renderTracker, 60000);
   setInterval(loadStatus, 10000); // status operacional sempre atualizado
   setInterval(updateTrainMarker, 1000); // trem desliza suave no mapa, em vez de pular a cada minuto
-  setInterval(() => { renderNextDepartures(); renderMapNextDepartures(); refreshTrainDetail(); checkTrainAlerts(); }, 10000);
+  setInterval(() => { renderNextDepartures(); refreshTrainDetail(); checkTrainAlerts(); }, 10000);
   setInterval(loadComments,  120000);
   setInterval(() => { loadTopReporters(); loadSuggestions(); }, 300000);
   setInterval(loadReporterProfiles, 300000);
