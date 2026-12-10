@@ -381,6 +381,17 @@
     .profile-stats-row > div { flex: 1; text-align: center; }
     .profile-stats-row b { display: block; font-size: 1.05rem; }
     .profile-stats-row span { font-size: 0.72rem; color: var(--muted); }
+    .profile-cover { height: 140px; position: relative; }
+    .profile-cover.has-photo { background-size: cover; background-position: center; }
+    .profile-cover-btn { position: absolute; right: 10px; bottom: 8px; background: rgba(0,0,0,.55); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 5px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+    .profile-avatar-wrap { position: relative; flex-shrink: 0; }
+    .avatar-cam { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: #fff; border: 2px solid var(--panel); font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .profile-level { display: inline-block; font-size: 0.72rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; color: #fff; }
+    .profile-badges { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 4px 0; }
+    .profile-badge { font-size: 0.72rem; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 4px 9px; }
+    .profile-follow-line { text-align: center; padding: 10px 0 2px; font-size: 0.88rem; }
+    .profile-follow-line button { background: none; border: none; color: var(--text); font-weight: 700; cursor: pointer; font-size: 0.88rem; font-family: 'Inter', sans-serif; padding: 0; }
+    .follow-row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--border); }
     .profile-tabs { display: flex; gap: 6px; margin: 12px 0 4px; }
     .profile-tab-btn { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; color: var(--muted); font-size: 0.85rem; font-weight: 700; padding: 8px 0; cursor: pointer; font-family: 'Inter', sans-serif; }
     .profile-tab-btn.active { color: var(--text); border-bottom-color: var(--green2); }
@@ -909,6 +920,7 @@ async function renderAccountCard() {
   }
   renderMuralComposer();
   renderTimeline();
+  loadFollows();
   if (currentTab === 'perfil') renderMyProfileTab();
 }
 
@@ -1053,8 +1065,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.10.10';
+const APP_VERSION = '2.11.0';
 const CHANGELOG = [
+  {
+    version: '2.11.0', date: '10/12/2026',
+    items: [
+      'Perfil com cara de rede social de verdade: foto de capa, nível, selos e botão de seguir.',
+    ]
+  },
   {
     version: '2.10.10', date: '10/12/2026',
     items: [
@@ -2754,10 +2772,11 @@ const STATUS_MAP = {
 // ── v2.4.0: perfis públicos dos colaboradores ──
 let reporterProfiles = {}; // reporter_id -> {nickname, bio, avatar_url, reporter_seq}
 let pendingAvatarBlob = null;
+let pendingCoverBlob = null;
 
 async function loadReporterProfiles() {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/reporter_profiles?select=reporter_id,reporter_seq,nickname,bio,avatar_url,username&limit=500`, { headers: SB });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/reporter_profiles?select=reporter_id,reporter_seq,nickname,bio,avatar_url,username,cover_url&limit=500`, { headers: SB });
     if (!r.ok) return;
     const data = await r.json();
     reporterProfiles = {};
@@ -2784,6 +2803,82 @@ function openMyProfile() {
 }
 
 let currentProfileId = null;
+// ── Perfil: nível, selos, capa e seguir ──
+function profileLevel(n) {
+  if (n >= 25) return { title: 'Lenda do VLT', icon: '👑', bg: 'linear-gradient(135deg,#b45309,#f59e0b)' };
+  if (n >= 10) return { title: 'Veterano', icon: '⭐', bg: 'linear-gradient(135deg,#1d4ed8,#3b82f6)' };
+  if (n >= 5) return { title: 'Guia do VLT', icon: '🧭', bg: 'linear-gradient(135deg,#0d9488,#14b8a6)' };
+  if (n >= 1) return { title: 'Colaborador', icon: '🚃', bg: 'linear-gradient(135deg,#1a7a3c,#22c55e)' };
+  return { title: 'Novato', icon: '🌱', bg: 'linear-gradient(135deg,#6b7280,#9ca3af)' };
+}
+function profileBadgesHtml(o) {
+  const chips = [];
+  if (o.verified) chips.push('✅ Verificado');
+  if (o.rankIdx === 0) chips.push('🥇 1º no ranking');
+  else if (o.rankIdx === 1) chips.push('🥈 2º no ranking');
+  else if (o.rankIdx === 2) chips.push('🥉 3º no ranking');
+  if (o.reports >= 10) chips.push('🚃 10+ reportes');
+  if (o.suggestions >= 3) chips.push('💡 3+ sugestões');
+  if (o.views >= 20) chips.push('👀 20+ visitas');
+  if (o.isAdmin) chips.push('👑 ADM');
+  return chips.length ? '<div class="profile-badges">' + chips.map(c => '<span class="profile-badge">' + c + '</span>').join('') + '</div>' : '';
+}
+function profileCoverHtml(prof, isMine) {
+  const hasPhoto = !!(prof && prof.cover_url);
+  const cls = hasPhoto ? 'profile-cover has-photo' : 'profile-cover';
+  const style = hasPhoto ? ' style="background-image:url(\'' + prof.cover_url + '\')"' : '';
+  const btn = isMine ? '<button class="profile-cover-btn" onclick="openProfileEditor()" title="Trocar capa">📷 Capa</button>' : '';
+  return '<div class="' + cls + '"' + style + '>' + btn + '</div>';
+}
+let followsData = [];
+let myFollowing = new Set();
+let followCounts = {};
+let lastFollowList = null;
+async function loadFollows() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/follows?select=follower_id,following_id&limit=2000`, { headers: SB });
+    if (!r.ok) return;
+    followsData = await r.json() || [];
+    followCounts = {};
+    myFollowing = new Set();
+    const me = currentUser ? currentUser.id : null;
+    followsData.forEach(f => {
+      (followCounts[f.following_id] = followCounts[f.following_id] || { followers: 0, following: 0 }).followers++;
+      (followCounts[f.follower_id] = followCounts[f.follower_id] || { followers: 0, following: 0 }).following++;
+      if (me && f.follower_id === me) myFollowing.add(f.following_id);
+    });
+  } catch (e) {}
+}
+async function toggleFollow(targetId, from) {
+  if (!currentUser) { requireLoginToast('Entra na tua conta pra seguir.'); return; }
+  if (!targetId || targetId === currentUser.id) return;
+  const following = myFollowing.has(targetId);
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/follows` + (following ? '?follower_id=eq.' + encodeURIComponent(currentUser.id) + '&following_id=eq.' + encodeURIComponent(targetId) : '');
+    const r = await fetch(url, { method: following ? 'DELETE' : 'POST', headers: await authHeaders(), body: following ? undefined : JSON.stringify({ follower_id: currentUser.id, following_id: targetId }) });
+    if (!r.ok) { notifyToast('Não consegui. Tenta de novo.'); return; }
+    await loadFollows();
+    if (from === 'list' && lastFollowList) openFollowList(lastFollowList.userId, lastFollowList.kind);
+    else if (currentProfileId) openProfile(currentProfileId);
+    else if (currentTab === 'perfil') renderMyProfileTab();
+  } catch (e) { notifyToast('Não consegui. Tenta de novo.'); }
+}
+function openFollowList(userId, kind) {
+  lastFollowList = { userId: userId, kind: kind };
+  const ids = (kind === 'followers' ? followsData.filter(f => f.following_id === userId).map(f => f.follower_id) : followsData.filter(f => f.follower_id === userId).map(f => f.following_id));
+  const rows = ids.length ? ids.map(id => {
+    const prof = reporterProfiles[id] || null;
+    const name = (prof && prof.nickname) ? prof.nickname : 'Usuário';
+    const handle = (prof && prof.username) ? '@' + prof.username : '';
+    const isMe = currentUser && id === currentUser.id;
+    const btn = (!isMe && currentUser) ? (myFollowing.has(id) ? '<button class="station-photo-btn" onclick="toggleFollow(\'' + id + '\',\'list\')">Seguindo</button>' : '<button class="comment-send" onclick="toggleFollow(\'' + id + '\',\'list\')">Seguir</button>') : '';
+    return '<div class="follow-row"><div class="rank-avatar">' + avatarHtml(prof, (prof && prof.reporter_seq) || 0, 36) + '</div><div style="flex:1;min-width:0"><div style="font-weight:700">' + escapeHtml(name) + '</div><div style="font-size:0.78rem;color:var(--muted)">' + escapeHtml(handle) + '</div></div>' + btn + '</div>';
+  }).join('') : '<div class="empty-comments">Ninguém por aqui ainda.</div>';
+  document.getElementById('train-sheet-content').innerHTML = '<div class="station-title"><h3>' + (kind === 'followers' ? 'Seguidores' : 'Seguindo') + '</h3></div>' + rows + '<div class="station-actions"><button onclick="closeTrainDetail()">Fechar</button></div>';
+  document.getElementById('train-sheet').classList.add('open');
+  document.getElementById('train-sheet-backdrop').classList.add('open');
+}
+
 async function openProfile(reporterId) {
   if (!reporterId) return;
   currentProfileId = reporterId;
@@ -2842,19 +2937,24 @@ async function openProfile(reporterId) {
     + '</div>' : '';
   const rankIdx = topReporters.findIndex(t => t.reporter_id === reporterId);
   const recentHtml = recent.length ? recent.map(x => '<div class="station-dep"><span>' + (x.line ? '<span class="next-dep-badge ' + x.line + '" style="font-size:0.6rem;padding:2px 6px">' + (x.line === 'sul' ? 'SUL' : 'NORTE') + '</span> ' : '') + '📍 ' + escapeHtml(STATION_FULL[x.station] || x.station) + '</span><span class="eta">' + timeAgo(x.reported_at) + (isMine && x.id ? ' <button class="report-del" title="Apagar este reporte" onclick="deleteMyReport(' + x.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '<div class="station-dep"><span>Nenhum reporte recente</span></div>';
+  const levelInfo = profileLevel(all.length);
+  const levelHtml = '<div style="padding:8px 4px 0"><span class="profile-level" style="background:' + levelInfo.bg + '">' + levelInfo.icon + ' ' + levelInfo.title + '</span></div>';
+  const badgesHtml = profileBadgesHtml({ verified: verified, rankIdx: rankIdx, reports: all.length, suggestions: mySuggestions.length, views: viewCount, isAdmin: isMine && isAdminUser === true });
+  const fc = followCounts[reporterId] || { followers: 0, following: 0 };
+  const followLineHtml = '<div class="profile-follow-line"><button onclick="openFollowList(\'' + reporterId + '\',\'followers\')"><b>' + fc.followers + '</b> seguidores</button> · <button onclick="openFollowList(\'' + reporterId + '\',\'following\')"><b>' + fc.following + '</b> seguindo</button></div>';
   const hasNotes = userNotes.length > 0;
   const avatarWrap = hasNotes
-    ? '<div class="profile-avatar-ring" onclick="switchProfileTab(\'sheet-\', \'status\')" title="Ver status">' + avatarHtml(prof, seq, 64) + '</div>'
-    : '<div class="profile-avatar-plain">' + avatarHtml(prof, seq, 64) + '</div>';
+    ? '<div class="profile-avatar-ring" onclick="switchProfileTab(\'sheet-\', \'status\')" title="Ver status">' + avatarHtml(prof, seq, 80) + '</div>'
+    : '<div class="profile-avatar-plain">' + avatarHtml(prof, seq, 80) + '</div>';
   document.getElementById('train-sheet-content').innerHTML =
     '<div id="sheet-profile">'
-    + '<div class="profile-cover"></div>'
-    + '<div class="profile-head">' + avatarWrap
+    + profileCoverHtml(prof, isMine)
+    + '<div class="profile-head"><div class="profile-avatar-wrap">' + avatarWrap + (isMine ? '<button class="avatar-cam" onclick="openProfileEditor()" title="Trocar foto">📷</button>' : '') + '</div>'
     + '<div style="padding-bottom:2px"><h3 class="profile-name">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge(17) + '</span>' : '') + '</h3>'
     + '<div class="profile-handle">' + ((prof && prof.username) ? '@' + escapeHtml(prof.username) : '') + (rankIdx >= 0 ? ' · 🏆 ' + (rankIdx + 1) + 'º no ranking' : '') + '</div></div></div>'
-    + '<div style="padding:12px 4px 0;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>'
+    + '<div style="padding:12px 4px 0;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>' + levelHtml + badgesHtml
     + '<div style="font-size:0.8rem;color:var(--muted);padding:2px 4px 0">' + (seq ? 'Usuário #' + String(seq).padStart(3, '0') : '') + (since ? ' · desde ' + since : '') + ((sulCount + norteCount) > 0 ? ' · 🟢 ' + sulCount + ' Sul · 🔵 ' + norteCount + ' Norte' : '') + (topStation ? ' · 📍 ' + escapeHtml(STATION_FULL[topStation] || topStation) : '') + '</div>'
-    + '<div class="profile-stats-row"><div><b>' + all.length + '</b><span>reportes</span></div><div><b>' + viewCount + '</b><span>visitas</span></div><div><b>' + mySuggestions.length + '</b><span>sugestões</span></div></div>'
+    + '<div class="profile-stats-row"><div><b>' + all.length + '</b><span>reportes</span></div><div><b>' + viewCount + '</b><span>visitas</span></div><div><b>' + mySuggestions.length + '</b><span>sugestões</span></div></div>' + followLineHtml
     + '<div class="profile-tabs">'
     + '<button class="profile-tab-btn active" data-ptab-btn="status" onclick="switchProfileTab(\'sheet-\', \'status\')">Status' + (userNotes.length ? ' (' + userNotes.length + ')' : '') + '</button>'
     + '<button class="profile-tab-btn" data-ptab-btn="reportes" onclick="switchProfileTab(\'sheet-\', \'reportes\')">Reportes</button>'
@@ -2864,7 +2964,7 @@ async function openProfile(reporterId) {
     + '<div data-pane="reportes" style="display:none">' + recentHtml + '</div>'
     + '<div data-pane="sugestoes" style="display:none">' + (mySuggestions.length ? suggHtml : '<div class="station-dep"><span>Nenhuma sugestão enviada</span></div>') + '</div>'
     + '<div class="station-actions">'
-    + (isMine ? '<button onclick="openProfileEditor()">✏️ Editar meu perfil</button>' : '')
+    + (isMine ? '<button onclick="openProfileEditor()">✏️ Editar meu perfil</button>' : (currentUser ? (myFollowing.has(reporterId) ? '<button class="station-photo-btn" onclick="toggleFollow(\'' + reporterId + '\',\'profile\')">✓ Seguindo</button>' : '<button class="comment-send" onclick="toggleFollow(\'' + reporterId + '\',\'profile\')">Seguir</button>') : '<button class="comment-send" onclick="requireLoginToast(\'Entra na tua conta pra seguir.\')">Seguir</button>'))
     + '<button onclick="closeTrainDetail()">Fechar</button>'
     + '</div></div>';
   document.getElementById('train-sheet').classList.add('open');
@@ -2876,6 +2976,7 @@ async function renderMyProfileTab() {
   const box = document.getElementById('my-profile-box');
   if (!box) return;
   const myId = myReporterId();
+  const isMine = true;
   if (!myId) { box.innerHTML = '<div class="empty-comments">Cria tua conta ali em cima pra ter teu perfil.</div>'; return; }
   box.innerHTML = '<div class="empty-comments">Carregando teu perfil...</div>';
   try {
@@ -2926,19 +3027,24 @@ async function renderMyProfileTab() {
       + '</div>' : '';
     const rankIdx = topReporters.findIndex(t => t.reporter_id === myId);
     const recentHtml = recent.length ? recent.map(x => '<div class="station-dep"><span>' + (x.line ? '<span class="next-dep-badge ' + x.line + '" style="font-size:0.6rem;padding:2px 6px">' + (x.line === 'sul' ? 'SUL' : 'NORTE') + '</span> ' : '') + '📍 ' + escapeHtml(STATION_FULL[x.station] || x.station) + '</span><span class="eta">' + timeAgo(x.reported_at) + (canDel && x.id ? ' <button class="report-del" title="Apagar este reporte" onclick="deleteMyReport(' + x.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '<div class="station-dep"><span>Nenhum reporte ainda — reporta o trem no mapa!</span></div>';
+    const levelInfo = profileLevel(all.length);
+    const levelHtml = '<div style="padding:8px 4px 0"><span class="profile-level" style="background:' + levelInfo.bg + '">' + levelInfo.icon + ' ' + levelInfo.title + '</span></div>';
+    const badgesHtml = profileBadgesHtml({ verified: verified, rankIdx: rankIdx, reports: all.length, suggestions: mySuggestions.length, views: viewCount, isAdmin: isAdminUser === true });
+    const fc = followCounts[myId] || { followers: 0, following: 0 };
+    const followLineHtml = '<div class="profile-follow-line"><button onclick="openFollowList(\'' + myId + '\',\'followers\')"><b>' + fc.followers + '</b> seguidores</button> · <button onclick="openFollowList(\'' + myId + '\',\'following\')"><b>' + fc.following + '</b> seguindo</button></div>';
     const hasNotes = myNotes.length > 0;
     const avatarWrap = hasNotes
-      ? '<div class="profile-avatar-ring" onclick="switchProfileTab(\'tab-\', \'status\')" title="Ver status">' + avatarHtml(prof, seq, 64) + '</div>'
-      : '<div class="profile-avatar-plain">' + avatarHtml(prof, seq, 64) + '</div>';
+      ? '<div class="profile-avatar-ring" onclick="switchProfileTab(\'tab-\', \'status\')" title="Ver status">' + avatarHtml(prof, seq, 80) + '</div>'
+      : '<div class="profile-avatar-plain">' + avatarHtml(prof, seq, 80) + '</div>';
     box.innerHTML =
       '<div id="tab-profile">'
-      + '<div class="profile-cover"></div>'
-      + '<div class="profile-head">' + avatarWrap
+      + profileCoverHtml(prof, isMine)
+      + '<div class="profile-head"><div class="profile-avatar-wrap">' + avatarWrap + (isMine ? '<button class="avatar-cam" onclick="openProfileEditor()" title="Trocar foto">📷</button>' : '') + '</div>'
       + '<div style="padding-bottom:2px"><h3 class="profile-name">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge(17) + '</span>' : '') + '</h3>'
       + '<div class="profile-handle">' + ((prof && prof.username) ? '@' + escapeHtml(prof.username) : '') + (rankIdx >= 0 ? ' · 🏆 ' + (rankIdx + 1) + 'º no ranking' : '') + '</div></div></div>'
-      + '<div style="padding:12px 4px 0;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>'
+      + '<div style="padding:12px 4px 0;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>' + levelHtml + badgesHtml
       + '<div style="font-size:0.8rem;color:var(--muted);padding:2px 4px 0">' + (seq ? 'Usuário #' + String(seq).padStart(3, '0') : '') + (since ? ' · desde ' + since : '') + ((sulCount + norteCount) > 0 ? ' · 🟢 ' + sulCount + ' Sul · 🔵 ' + norteCount + ' Norte' : '') + (topStation ? ' · 📍 ' + escapeHtml(STATION_FULL[topStation] || topStation) : '') + '</div>'
-      + '<div class="profile-stats-row"><div><b>' + all.length + '</b><span>reportes</span></div><div><b>' + viewCount + '</b><span>visitas</span></div><div><b>' + mySuggestions.length + '</b><span>sugestões</span></div></div>'
+      + '<div class="profile-stats-row"><div><b>' + all.length + '</b><span>reportes</span></div><div><b>' + viewCount + '</b><span>visitas</span></div><div><b>' + mySuggestions.length + '</b><span>sugestões</span></div></div>' + followLineHtml
       + '<div class="profile-tabs">'
       + '<button class="profile-tab-btn active" data-ptab-btn="status" onclick="switchProfileTab(\'tab-\', \'status\')">Status' + (myNotes.length ? ' (' + myNotes.length + ')' : '') + '</button>'
       + '<button class="profile-tab-btn" data-ptab-btn="reportes" onclick="switchProfileTab(\'tab-\', \'reportes\')">Reportes</button>'
@@ -3104,10 +3210,14 @@ function openProfileEditor() {
   const prof = (myId && reporterProfiles[myId]) || null;
   const mySeq = (() => { try { const v = localStorage.getItem('vlt_reporter_seq'); return v ? parseInt(v, 10) : 0; } catch (e) { return 0; } })();
   pendingAvatarBlob = null;
+  pendingCoverBlob = null;
   document.getElementById('train-sheet-content').innerHTML =
     '<div class="station-title"><h3>Meu perfil</h3></div>'
     + '<div style="display:flex;gap:14px;align-items:center;padding:6px 0 12px"><span id="avatar-preview">' + avatarHtml(prof, mySeq, 64) + '</span>'
     + '<button class="station-photo-btn" onclick="pickAvatar()">📷 Trocar foto</button></div>'
+    + '<div class="station-sec">Foto de capa (opcional)</div>'
+    + '<div id="cover-preview" style="height:90px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#1a7a3c,#0d9488 55%,#7c3aed);margin-bottom:8px">' + (prof && prof.cover_url ? '<img src="' + prof.cover_url + '" style="width:100%;height:100%;object-fit:cover;display:block" />' : '') + '</div>'
+    + '<button class="station-photo-btn" onclick="pickCover()">📷 Trocar capa</button>'
     + '<div class="station-sec">Apelido (opcional — fica público no site)</div>'
     + '<input id="profile-nickname" maxlength="24" placeholder="Ex: Victor" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:0.95rem" />'
     + '<div class="station-sec" style="margin-top:12px">Bio (opcional, até 140 caracteres)</div>'
@@ -3141,6 +3251,22 @@ function pickAvatar() {
   input.click();
 }
 
+function pickCover() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = async () => {
+    const f = input.files[0]; if (!f) return;
+    try {
+      const blob = await fileToJpeg(f, 1200);
+      pendingCoverBlob = blob;
+      const url = URL.createObjectURL(blob);
+      const prev = document.getElementById('cover-preview');
+      if (prev) prev.innerHTML = '<img src="' + url + '" style="width:100%;height:100%;object-fit:cover;display:block" />';
+    } catch (e) { notifyToast('Não foi possível carregar a foto.'); }
+  };
+  input.click();
+}
+
 async function saveProfile() {
   const myId = myReporterId();
   if (!myId) { notifyToast('Não foi possível identificar seu aparelho.'); return; }
@@ -3161,15 +3287,27 @@ async function saveProfile() {
       if (!up.ok) throw new Error('upload ' + up.status);
       avatarUrl = `${SUPABASE_URL}/storage/v1/object/public/station-photos/${fname}`;
     }
+    let coverUrl = (reporterProfiles[myId] && reporterProfiles[myId].cover_url) || null;
+    if (pendingCoverBlob) {
+      const fname = 'cover-' + slugify(myId) + '-' + Date.now() + '.jpg';
+      const up = await fetch(`${SUPABASE_URL}/storage/v1/object/station-photos/${fname}`, {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'image/jpeg' },
+        body: pendingCoverBlob
+      });
+      if (!up.ok) throw new Error('upload ' + up.status);
+      coverUrl = `${SUPABASE_URL}/storage/v1/object/public/station-photos/${fname}`;
+    }
     const r = await fetch(`${SUPABASE_URL}/rest/v1/reporter_profiles`, {
       method: 'POST',
       headers: { ...(await authHeaders()), 'Prefer': 'resolution=merge-duplicates' },
-      body: JSON.stringify({ reporter_id: myId, reporter_seq: mySeq, nickname: nickname || null, bio: bio || null, avatar_url: avatarUrl, updated_at: new Date().toISOString() })
+      body: JSON.stringify({ reporter_id: myId, reporter_seq: mySeq, nickname: nickname || null, bio: bio || null, avatar_url: avatarUrl, cover_url: coverUrl, updated_at: new Date().toISOString() })
     });
     if (!r.ok) throw new Error('save ' + r.status);
-    reporterProfiles[myId] = { reporter_id: myId, reporter_seq: mySeq, nickname: nickname || null, bio: bio || null, avatar_url: avatarUrl, username: (currentUser && currentUser.user_metadata && currentUser.user_metadata.username) || (reporterProfiles[myId] && reporterProfiles[myId].username) || null };
+    reporterProfiles[myId] = { reporter_id: myId, reporter_seq: mySeq, nickname: nickname || null, bio: bio || null, avatar_url: avatarUrl, cover_url: coverUrl, username: (currentUser && currentUser.user_metadata && currentUser.user_metadata.username) || (reporterProfiles[myId] && reporterProfiles[myId].username) || null };
     loadReporterProfiles();
     pendingAvatarBlob = null;
+    pendingCoverBlob = null;
     notifyToast('Perfil salvo!');
     renderTopReporters();
     openProfile(myId);
@@ -3651,7 +3789,7 @@ async function init() {
   loadNewsInteractions();
   loadActiveNotes();
   initMap();
-  await Promise.all([loadStatus(), loadComments(), loadLinks(), loadDelays(), loadCommunityReports(), loadVerifiedReporters()]);
+  await Promise.all([loadStatus(), loadComments(), loadLinks(), loadDelays(), loadCommunityReports(), loadVerifiedReporters(), loadFollows()]);
   renderTracker();
   renderNextDepartures();
   renderOpStatus();
