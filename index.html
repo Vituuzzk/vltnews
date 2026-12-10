@@ -818,8 +818,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.6.0';
+const APP_VERSION = '2.6.1';
 const CHANGELOG = [
+  {
+    version: '2.6.1', date: '10/12/2026',
+    items: [
+      'Correção: a barra de navegação não aparecia pra quem já tinha o site instalado — o app estava abrindo a versão antiga salva no aparelho. Agora a página sempre busca a versão nova na internet (o resto continua rápido e funcionando offline).',
+    ]
+  },
   {
     version: '2.6.0', date: '10/12/2026',
     items: [
