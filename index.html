@@ -370,6 +370,19 @@
     .leaflet-tooltip.train-label { background: rgba(13,13,13,.92); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; font-size: 0.72rem; font-weight: 700; padding: 3px 8px; box-shadow: 0 2px 8px rgba(0,0,0,.45); white-space: nowrap; }
     .leaflet-tooltip.train-label:before { display: none; }
     .profile-stat { font-size: 0.78rem; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; }
+    .profile-cover { height: 110px; border-radius: 14px; background: linear-gradient(135deg, #1a7a3c 0%, #0d9488 55%, #7c3aed 100%); }
+    .profile-head { display: flex; gap: 14px; align-items: flex-end; padding: 0 4px; margin-top: -34px; }
+    .profile-avatar-ring { background: linear-gradient(45deg, #f59e0b, #ec4899, #8b5cf6); border-radius: 50%; padding: 3px; flex-shrink: 0; display: inline-block; cursor: pointer; }
+    .profile-avatar-plain { border: 3px solid var(--border); border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .profile-name { font-size: 1.25rem; font-weight: 800; margin: 0; line-height: 1.2; }
+    .profile-handle { font-size: 0.82rem; color: var(--muted); }
+    .profile-stats-row { display: flex; margin: 14px 0 4px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 10px 0; }
+    .profile-stats-row > div { flex: 1; text-align: center; }
+    .profile-stats-row b { display: block; font-size: 1.05rem; }
+    .profile-stats-row span { font-size: 0.72rem; color: var(--muted); }
+    .profile-tabs { display: flex; gap: 6px; margin: 12px 0 4px; }
+    .profile-tab-btn { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; color: var(--muted); font-size: 0.85rem; font-weight: 700; padding: 8px 0; cursor: pointer; font-family: 'Inter', sans-serif; }
+    .profile-tab-btn.active { color: var(--text); border-bottom-color: var(--green2); }
     body { padding-bottom: 78px; }
     .card { scroll-margin-top: 76px; }
     .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; justify-content: space-around; background: rgba(13,13,13,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
@@ -1035,8 +1048,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.10.7';
+const APP_VERSION = '2.10.8';
 const CHANGELOG = [
+  {
+    version: '2.10.8', date: '10/12/2026',
+    items: [
+      'O perfil agora tem cara de rede social: capa, foto grande, números e abas de Status, Reportes e Sugestões.',
+    ]
+  },
   {
     version: '2.10.7', date: '10/12/2026',
     items: [
@@ -2722,7 +2741,8 @@ async function openProfile(reporterId) {
     const nr = await fetch(`${SUPABASE_URL}/rest/v1/user_notes?user_id=eq.${encodeURIComponent(reporterId)}&created_at=gt.${encodeURIComponent(since)}&select=id,text,created_at&order=created_at.desc&limit=10`, { headers: SB });
     if (nr.ok) userNotes = await nr.json();
   } catch (e) {}
-  const notesHtml = userNotes.length ? '<div class="station-sec">Status</div>' + userNotes.map(n => '<div class="station-dep"><span>💬 ' + escapeHtml(n.text) + '</span><span class="eta">' + noteTimeLeft(n.created_at) + '</span></div>').join('') : '';
+  const notesListHtml = userNotes.length ? userNotes.map(n => '<div class="station-dep"><span>💬 ' + escapeHtml(n.text) + '</span><span class="eta">' + noteTimeLeft(n.created_at) + '</span></div>').join('') : '<div class="station-dep"><span>Sem status no momento</span></div>';
+  const statusPaneHtml = (isMine ? '<div class="news-comment-form"><input class="news-comment-input" id="sheet-note-input" placeholder="Posta uma nota... ex: VLT lotado hoje" maxlength="140" onkeydown="if(event.keyCode===13)postUserNote(\'sheet-\')"><button class="comment-send" onclick="postUserNote(\'sheet-\')">Postar</button></div>' : '') + notesListHtml;
   const statsHtml = all.length ? '<div style="display:flex;gap:8px;padding:4px 16px 10px;flex-wrap:wrap">'
     + '<span class="profile-stat"><b>' + all.length + '</b> reporte' + (all.length > 1 ? 's' : '') + '</span>'
     + '<span class="profile-stat">👀 <b>' + viewCount + '</b> visita' + (viewCount === 1 ? '' : 's') + '</span>'
@@ -2732,19 +2752,31 @@ async function openProfile(reporterId) {
     + '</div>' : '';
   const rankIdx = topReporters.findIndex(t => t.reporter_id === reporterId);
   const recentHtml = recent.length ? recent.map(x => '<div class="station-dep"><span>' + (x.line ? '<span class="next-dep-badge ' + x.line + '" style="font-size:0.6rem;padding:2px 6px">' + (x.line === 'sul' ? 'SUL' : 'NORTE') + '</span> ' : '') + '📍 ' + escapeHtml(STATION_FULL[x.station] || x.station) + '</span><span class="eta">' + timeAgo(x.reported_at) + (isMine && x.id ? ' <button class="report-del" title="Apagar este reporte" onclick="deleteMyReport(' + x.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '<div class="station-dep"><span>Nenhum reporte recente</span></div>';
+  const hasNotes = userNotes.length > 0;
+  const avatarWrap = hasNotes
+    ? '<div class="profile-avatar-ring" onclick="switchProfileTab(\'sheet-\', \'status\')" title="Ver status">' + avatarHtml(prof, seq, 64) + '</div>'
+    : '<div class="profile-avatar-plain">' + avatarHtml(prof, seq, 64) + '</div>';
   document.getElementById('train-sheet-content').innerHTML =
-    '<div style="display:flex;gap:14px;align-items:center;padding:18px 16px 4px">' + avatarHtml(prof, seq, 64)
-    + '<div><h3 style="margin:0;font-size:1.15rem">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge(17) + '</span>' : '') + '</h3>'
-    + '<div style="font-size:0.8rem;color:var(--muted)">' + ((prof && prof.username) ? '@' + escapeHtml(prof.username) + ' · ' : '') + (seq ? 'Usuário #' + String(seq).padStart(3, '0') : '') + (rankIdx >= 0 ? ' · 🏆 ' + (rankIdx + 1) + 'º no ranking' : '') + '</div></div></div>'
-    + '<div style="padding:10px 16px;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>'
-    + statsHtml
-    + notesHtml
-    + '<div class="station-sec">Últimos reportes</div>' + recentHtml
-    + (mySuggestions.length ? '<div class="station-sec">Sugestões enviadas</div>' + suggHtml : '')
+    '<div id="sheet-profile">'
+    + '<div class="profile-cover"></div>'
+    + '<div class="profile-head">' + avatarWrap
+    + '<div style="padding-bottom:2px"><h3 class="profile-name">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge(17) + '</span>' : '') + '</h3>'
+    + '<div class="profile-handle">' + ((prof && prof.username) ? '@' + escapeHtml(prof.username) : '') + (rankIdx >= 0 ? ' · 🏆 ' + (rankIdx + 1) + 'º no ranking' : '') + '</div></div></div>'
+    + '<div style="padding:12px 4px 0;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>'
+    + '<div style="font-size:0.8rem;color:var(--muted);padding:2px 4px 0">' + (seq ? 'Usuário #' + String(seq).padStart(3, '0') : '') + (since ? ' · desde ' + since : '') + ((sulCount + norteCount) > 0 ? ' · 🟢 ' + sulCount + ' Sul · 🔵 ' + norteCount + ' Norte' : '') + (topStation ? ' · 📍 ' + escapeHtml(STATION_FULL[topStation] || topStation) : '') + '</div>'
+    + '<div class="profile-stats-row"><div><b>' + all.length + '</b><span>reportes</span></div><div><b>' + viewCount + '</b><span>visitas</span></div><div><b>' + mySuggestions.length + '</b><span>sugestões</span></div></div>'
+    + '<div class="profile-tabs">'
+    + '<button class="profile-tab-btn active" data-ptab-btn="status" onclick="switchProfileTab(\'sheet-\', \'status\')">Status' + (userNotes.length ? ' (' + userNotes.length + ')' : '') + '</button>'
+    + '<button class="profile-tab-btn" data-ptab-btn="reportes" onclick="switchProfileTab(\'sheet-\', \'reportes\')">Reportes</button>'
+    + '<button class="profile-tab-btn" data-ptab-btn="sugestoes" onclick="switchProfileTab(\'sheet-\', \'sugestoes\')">Sugestões' + (mySuggestions.length ? ' (' + mySuggestions.length + ')' : '') + '</button>'
+    + '</div>'
+    + '<div data-pane="status">' + statusPaneHtml + '</div>'
+    + '<div data-pane="reportes" style="display:none">' + recentHtml + '</div>'
+    + '<div data-pane="sugestoes" style="display:none">' + (mySuggestions.length ? suggHtml : '<div class="station-dep"><span>Nenhuma sugestão enviada</span></div>') + '</div>'
     + '<div class="station-actions">'
     + (isMine ? '<button onclick="openProfileEditor()">✏️ Editar meu perfil</button>' : '')
     + '<button onclick="closeTrainDetail()">Fechar</button>'
-    + '</div>';
+    + '</div></div>';
   document.getElementById('train-sheet').classList.add('open');
   document.getElementById('train-sheet-backdrop').classList.add('open');
 }
@@ -2793,8 +2825,7 @@ async function renderMyProfileTab() {
       const nr = await fetch(`${SUPABASE_URL}/rest/v1/user_notes?user_id=eq.${encodeURIComponent(myId)}&created_at=gt.${encodeURIComponent(since)}&select=id,text,created_at&order=created_at.desc&limit=10`, { headers: SB });
       if (nr.ok) myNotes = await nr.json();
     } catch (e) {}
-    const notesHtml = '<div class="station-sec">Status — some em 24h</div>'
-      + '<div class="news-comment-form"><input class="news-comment-input" id="my-note-input" placeholder="Posta uma nota... ex: VLT lotado hoje" maxlength="140" onkeydown="if(event.keyCode===13)postUserNote()"><button class="comment-send" onclick="postUserNote()">Postar</button></div>'
+    const statusPaneHtml = '<div class="news-comment-form"><input class="news-comment-input" id="tab-note-input" placeholder="Posta uma nota... ex: VLT lotado hoje" maxlength="140" onkeydown="if(event.keyCode===13)postUserNote(\'tab-\')"><button class="comment-send" onclick="postUserNote(\'tab-\')">Postar</button></div>'
       + (myNotes.length ? myNotes.map(n => '<div class="station-dep"><span>💬 ' + escapeHtml(n.text) + '</span><span class="eta">' + noteTimeLeft(n.created_at) + (canDel ? ' <button class="report-del" title="Apagar nota" onclick="deleteUserNote(' + n.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '<div class="station-dep"><span>Nenhuma nota ativa. Posta a primeira!</span></div>');
     const statsHtml = all.length ? '<div style="display:flex;gap:8px;padding:4px 0 10px;flex-wrap:wrap">'
       + '<span class="profile-stat"><b>' + all.length + '</b> reporte' + (all.length > 1 ? 's' : '') + '</span>'
@@ -2805,16 +2836,28 @@ async function renderMyProfileTab() {
       + '</div>' : '';
     const rankIdx = topReporters.findIndex(t => t.reporter_id === myId);
     const recentHtml = recent.length ? recent.map(x => '<div class="station-dep"><span>' + (x.line ? '<span class="next-dep-badge ' + x.line + '" style="font-size:0.6rem;padding:2px 6px">' + (x.line === 'sul' ? 'SUL' : 'NORTE') + '</span> ' : '') + '📍 ' + escapeHtml(STATION_FULL[x.station] || x.station) + '</span><span class="eta">' + timeAgo(x.reported_at) + (canDel && x.id ? ' <button class="report-del" title="Apagar este reporte" onclick="deleteMyReport(' + x.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '<div class="station-dep"><span>Nenhum reporte ainda — reporta o trem no mapa!</span></div>';
+    const hasNotes = myNotes.length > 0;
+    const avatarWrap = hasNotes
+      ? '<div class="profile-avatar-ring" onclick="switchProfileTab(\'tab-\', \'status\')" title="Ver status">' + avatarHtml(prof, seq, 64) + '</div>'
+      : '<div class="profile-avatar-plain">' + avatarHtml(prof, seq, 64) + '</div>';
     box.innerHTML =
-      '<div style="display:flex;gap:14px;align-items:center;padding:6px 0 4px">' + avatarHtml(prof, seq, 64)
-      + '<div><h3 style="margin:0;font-size:1.15rem">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge(17) + '</span>' : '') + '</h3>'
-      + '<div style="font-size:0.8rem;color:var(--muted)">' + ((prof && prof.username) ? '@' + escapeHtml(prof.username) + ' · ' : '') + (seq ? 'Usuário #' + String(seq).padStart(3, '0') : '') + (rankIdx >= 0 ? ' · 🏆 ' + (rankIdx + 1) + 'º no ranking' : '') + '</div></div></div>'
-      + '<div style="padding:10px 0;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>'
-      + statsHtml
-      + notesHtml
-      + '<div class="station-sec">Últimos reportes</div>' + recentHtml
-      + (mySuggestions.length ? '<div class="station-sec">Sugestões enviadas</div>' + suggHtml : '')
-      + '<div class="station-actions">' + (currentUser ? '<button onclick="openProfileEditor()">✏️ Editar meu perfil</button>' : '<button onclick="document.getElementById(\'sec-conta\').scrollIntoView({behavior:\'smooth\'})">Cria tua conta pra editar o perfil</button>') + '</div>';
+      '<div id="tab-profile">'
+      + '<div class="profile-cover"></div>'
+      + '<div class="profile-head">' + avatarWrap
+      + '<div style="padding-bottom:2px"><h3 class="profile-name">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge(17) + '</span>' : '') + '</h3>'
+      + '<div class="profile-handle">' + ((prof && prof.username) ? '@' + escapeHtml(prof.username) : '') + (rankIdx >= 0 ? ' · 🏆 ' + (rankIdx + 1) + 'º no ranking' : '') + '</div></div></div>'
+      + '<div style="padding:12px 4px 0;font-size:0.9rem;line-height:1.5">' + escapeHtml(bio) + '</div>'
+      + '<div style="font-size:0.8rem;color:var(--muted);padding:2px 4px 0">' + (seq ? 'Usuário #' + String(seq).padStart(3, '0') : '') + (since ? ' · desde ' + since : '') + ((sulCount + norteCount) > 0 ? ' · 🟢 ' + sulCount + ' Sul · 🔵 ' + norteCount + ' Norte' : '') + (topStation ? ' · 📍 ' + escapeHtml(STATION_FULL[topStation] || topStation) : '') + '</div>'
+      + '<div class="profile-stats-row"><div><b>' + all.length + '</b><span>reportes</span></div><div><b>' + viewCount + '</b><span>visitas</span></div><div><b>' + mySuggestions.length + '</b><span>sugestões</span></div></div>'
+      + '<div class="profile-tabs">'
+      + '<button class="profile-tab-btn active" data-ptab-btn="status" onclick="switchProfileTab(\'tab-\', \'status\')">Status' + (myNotes.length ? ' (' + myNotes.length + ')' : '') + '</button>'
+      + '<button class="profile-tab-btn" data-ptab-btn="reportes" onclick="switchProfileTab(\'tab-\', \'reportes\')">Reportes</button>'
+      + '<button class="profile-tab-btn" data-ptab-btn="sugestoes" onclick="switchProfileTab(\'tab-\', \'sugestoes\')">Sugestões' + (mySuggestions.length ? ' (' + mySuggestions.length + ')' : '') + '</button>'
+      + '</div>'
+      + '<div data-pane="status">' + statusPaneHtml + '</div>'
+      + '<div data-pane="reportes" style="display:none">' + recentHtml + '</div>'
+      + '<div data-pane="sugestoes" style="display:none">' + (mySuggestions.length ? suggHtml : '<div class="station-dep"><span>Nenhuma sugestão enviada</span></div>') + '</div>'
+      + '<div class="station-actions">' + (currentUser ? '<button onclick="openProfileEditor()">✏️ Editar meu perfil</button>' : '<button onclick="document.getElementById(\'sec-conta\').scrollIntoView({behavior:\'smooth\'})">Cria tua conta pra editar o perfil</button>') + '</div></div>';
   } catch (e) { box.innerHTML = '<div class="empty-comments">Não consegui carregar teu perfil.</div>'; }
 }
 
@@ -2838,8 +2881,14 @@ async function loadActiveNotes() {
   } catch (e) {}
   renderTopReporters();
 }
-async function postUserNote() {
-  const input = document.getElementById('my-note-input');
+function switchProfileTab(prefix, tab) {
+  const root = document.getElementById(prefix + 'profile');
+  if (!root) return;
+  root.querySelectorAll('[data-ptab-btn]').forEach(b => b.classList.toggle('active', b.dataset.ptabBtn === tab));
+  root.querySelectorAll('[data-pane]').forEach(p => { p.style.display = (p.dataset.pane === tab) ? '' : 'none'; });
+}
+async function postUserNote(prefix) {
+  const input = document.getElementById((prefix || 'tab-') + 'note-input');
   if (!input) return;
   const text = input.value.trim();
   if (!text) return;
@@ -2851,7 +2900,9 @@ async function postUserNote() {
     if (!r.ok) { notifyToast('Não consegui postar. Tenta de novo.'); return; }
     input.value = '';
     notifyToast('Nota postada — some em 24h.');
-    renderMyProfileTab();
+    const myId = myReporterId();
+    if (document.getElementById('train-sheet').classList.contains('open') && myId) openProfile(myId);
+    if (currentTab === 'perfil') renderMyProfileTab();
     loadActiveNotes();
   } catch (e) { notifyToast('Não consegui postar. Tenta de novo.'); }
 }
@@ -2862,7 +2913,9 @@ async function deleteUserNote(id) {
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/user_notes?id=eq.${id}`, { method: 'DELETE', headers: await authHeaders() });
     if (!r.ok) { notifyToast('Não consegui apagar. Tenta de novo.'); return; }
-    renderMyProfileTab();
+    const myId = myReporterId();
+    if (document.getElementById('train-sheet').classList.contains('open') && myId) openProfile(myId);
+    if (currentTab === 'perfil') renderMyProfileTab();
     loadActiveNotes();
   } catch (e) { notifyToast('Não consegui apagar. Tenta de novo.'); }
 }
@@ -3169,7 +3222,8 @@ function renderTopReporters() {
     const prof = reporterProfiles[t.reporter_id] || null;
     const name = (prof && prof.nickname) ? prof.nickname : 'Usuário #' + String(t.seq).padStart(3, '0');
     const views = profileViewCounts[t.reporter_id] || 0;
-    const ring = i < 3 ? ' style="border:2px solid ' + ringColors[i] + ';border-radius:50%;padding:1px"' : '';
+    const hasStatus = activeNotes[t.reporter_id] && activeNotes[t.reporter_id].length;
+    const ring = i < 3 ? ' style="border:2px solid ' + ringColors[i] + ';border-radius:50%;padding:1px"' : (hasStatus ? ' style="background:linear-gradient(45deg,#f59e0b,#ec4899,#8b5cf6);border-radius:50%;padding:2px"' : '');
     return '<div class="op-row" onclick="openProfile(\'' + (t.reporter_id || '').replace(/\'/g, "\\'") + '\')" style="cursor:pointer"><div class="op-badge" style="background:#2a2a2a;color:#fff">' + medal + '</div>'
       + '<div class="rank-avatar"' + ring + '>' + avatarHtml(prof, t.seq, 34) + '</div>'
       + '<div class="op-info"><div class="op-line">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge() + '</span>' : '') + '</div><div class="op-route">' + ((activeNotes[t.reporter_id] && activeNotes[t.reporter_id].length) ? '💬 com status · ' : '') + (views ? '👀 ' + views + ' visita' + (views > 1 ? 's' : '') + ' · ' : '') + 'tocar para ver o perfil</div></div>'
