@@ -330,6 +330,43 @@
     @keyframes numPop { 0% { transform: scale(1.15); } 100% { transform: scale(1); } }
     .next-dep-num { animation: numPop .45s ease; font-variant-numeric: tabular-nums; }
 
+    /* ── STATUS OPERACIONAL ── */
+    .op-pills { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 16px 4px; }
+    .op-pill { display: inline-flex; align-items: center; gap: 7px; font-size: 0.78rem; font-weight: 600; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; }
+    .op-pill i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .op-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+    .op-row:last-child { border-bottom: none; }
+    .op-badge { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 0.95rem; letter-spacing: 1px; color: #fff; flex-shrink: 0; }
+    .op-badge.sul { background: #1a7a3c; }
+    .op-badge.norte { background: #2b7de9; }
+    .op-info { flex: 1; min-width: 0; }
+    .op-line { font-weight: 700; font-size: 0.92rem; }
+    .op-route { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+    .op-status { text-align: right; flex-shrink: 0; }
+    .op-status b { font-size: 0.88rem; }
+    .op-status small { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 1px; }
+    .op-updated { padding: 10px 16px 14px; font-size: 0.72rem; color: var(--muted); }
+    /* ── PÁGINA DA ESTAÇÃO ── */
+    .station-photo { margin: 0 -18px; height: 150px; background: linear-gradient(135deg, #1a7a3c, #0d3d1e); position: relative; overflow: hidden; }
+    .station-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .station-photo-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 18px 8px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.75)); font-size: 0.68rem; color: rgba(255,255,255,.75); }
+    .station-title { margin-top: 12px; }
+    .station-title h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 2px; color: var(--green2); line-height: 1.1; }
+    .station-chips { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .station-chip { font-size: 0.7rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; color: #fff; }
+    .station-chip.sul { background: #1a7a3c; }
+    .station-chip.norte { background: #2b7de9; }
+    .station-sec { font-size: 0.72rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }
+    .station-dep { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    .station-dep:last-child { border-bottom: none; }
+    .station-dep b { font-size: 1.05rem; }
+    .station-dep .dest { color: var(--muted); font-size: 0.8rem; }
+    .station-dep .eta { font-weight: 700; color: var(--green2); font-size: 0.85rem; white-space: nowrap; }
+    .station-diagram { width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #fff; margin-top: 4px; }
+    .station-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .station-actions a, .station-actions button { flex: 1; text-align: center; padding: 11px 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 0.85rem; text-decoration: none; cursor: pointer; }
+    .station-actions a.primary { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+
     /* ── MAPA ── */
     .map-body { padding: 16px; }
     #map { height: 380px; border-radius: 10px; border: 1px solid var(--border); z-index: 1; }
@@ -433,6 +470,15 @@
     <div id="next-departures"></div>
   </div>
 
+  <!-- STATUS OPERACIONAL -->
+  <div class="card">
+    <div class="card-header">
+      <span>🚦</span><h2>Status operacional</h2>
+      <span class="badge">ADMIN</span>
+    </div>
+    <div id="op-status"></div>
+  </div>
+
   <!-- TRACKER -->
   <div class="card">
     <div class="card-header">
@@ -465,7 +511,7 @@
       <div class="map-legend">
         <span><i class="legend-line" style="background:#23a455"></i> Linha Sul</span>
         <span><i class="legend-line" style="background:#2b7de9"></i> Linha Norte</span>
-        <span>🚃 posição dos 2 VLTs (simulada pela grade)</span>
+        <span>🚃 posição dos 2 VLTs · toque numa estação pra ver os detalhes</span>
       </div>
     </div>
   </div>
@@ -697,6 +743,7 @@ let selectedStatus = 'green';
 let schedLine = 'sul';
 let schedDir  = 0;
 let lineStatuses = { sul: 'green', norte: 'green' }; // AJUSTE: status por linha
+let lineStatusUpdated = { sul: null, norte: null }; // quando o admin atualizou cada linha
 let lineDelays   = { sul: 0, norte: 0 };             // AJUSTE: atraso manual (minutos) por linha
 let communityReports = { sul: null, norte: null };   // AJUSTE: último reporte da comunidade por linha
 let verifiedReporters = new Set();                    // AJUSTE: ids de reporters com selo de verificado
@@ -720,8 +767,17 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 const CHANGELOG = [
+  {
+    version: '2.1.0', date: '10/12/2026',
+    items: [
+      'Clique no mapa corrigido: o menu de segurar não fecha mais sozinho e o toque no trem/estação não abre o menu errado.',
+      'Mapa travado em Sobral: não dá mais pra arrastar pra fora da cidade.',
+      'Nova seção Status operacional, com cada linha operando, com atraso ou fora de operação.',
+      'Página de cada estação: foto do VLT, endereço, status da linha, próximas passagens e diagrama da linha.',
+    ]
+  },
   {
     version: '2.0.0', date: '10/12/2026',
     items: [
@@ -886,7 +942,13 @@ const trainMarkers = {};
 function initMap() {
   const el = document.getElementById('map');
   if (!el || typeof L === 'undefined') return;
-  mapObj = L.map('map', { scrollWheelZoom: false }).setView([-3.681, -40.353], 13);
+  mapObj = L.map('map', {
+    scrollWheelZoom: false,
+    maxBounds: L.latLngBounds([[-3.72, -40.40], [-3.64, -40.31]]), // só Sobral — o mapa não bagunça mais
+    maxBoundsViscosity: 1.0,
+    minZoom: 12,
+    maxZoom: 18
+  }).setView([-3.681, -40.353], 13);
   L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
     maxZoom: 19,
     attribution: '© OpenStreetMap contributors © CARTO'
@@ -902,7 +964,7 @@ function initMap() {
       if (!c) return;
       const full = STATION_FULL[name] || name;
       L.circleMarker(c, { radius: 6, color: '#0d0d0d', weight: 2, fillColor: '#ffffff', fillOpacity: 1 })
-        .bindPopup('<b>Estação ' + escapeHtml(full) + '</b><br>' + label)
+        .on('click', () => openStationDetail(name))
         .addTo(mapObj);
     });
   });
@@ -918,11 +980,13 @@ function initMap() {
   const mapEl = document.getElementById('map');
   mapEl.addEventListener('contextmenu', e => {
     e.preventDefault();
+    if (e.target.closest && e.target.closest('.leaflet-marker-icon, .leaflet-interactive, .leaflet-control')) return;
     openPressMenu(mapObj.mouseEventToLatLng(e), e.clientX, e.clientY);
   });
   let pressTimer = null, pressStart = null;
   mapEl.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
+    if (e.target.closest && e.target.closest('.leaflet-marker-icon, .leaflet-interactive, .leaflet-control')) return; // trem, estação ou botão do mapa têm o próprio toque
     pressStart = { x: e.clientX, y: e.clientY };
     clearTimeout(pressTimer);
     pressTimer = setTimeout(() => {
@@ -937,7 +1001,8 @@ function initMap() {
   });
   mapEl.addEventListener('pointerup', () => { clearTimeout(pressTimer); pressStart = null; });
   mapEl.addEventListener('pointercancel', () => { clearTimeout(pressTimer); pressStart = null; });
-  mapObj.on('click', () => closePressMenu());
+  let pressMenuOpenedAt = 0;
+  mapObj.on('click', () => { if (Date.now() - pressMenuOpenedAt < 800) return; closePressMenu(); });
   updateTrainMarker();
   renderNextDepartures();
 }
@@ -1047,6 +1112,7 @@ function renderPressMenu() {
 }
 function openPressMenu(latlng, clientX, clientY) {
   ensureAudio();
+  pressMenuOpenedAt = Date.now();
   pressNear = nearestStation(latlng);
   pressStation = pressNear.name;
   pressLine = pressNear.lines.includes(trackerLine) ? trackerLine : pressNear.lines[0];
@@ -1156,6 +1222,136 @@ function playBibi(times) {
     }
   } catch(e) {}
   if (navigator.vibrate) { try { navigator.vibrate([200, 100, 200, 100, 200]); } catch(e) {} }
+}
+
+
+// ── Status operacional: cada linha operando, com atraso ou fora de operação ──
+const OP_STATUS_MAP = {
+  green:  { label: 'Operando normalmente', color: '#23a455' },
+  yellow: { label: 'Leve atraso',          color: '#f5c842' },
+  red:    { label: 'Muito atrasado',       color: '#e03c3c' },
+  black:  { label: 'Fora de operação',     color: '#888' }
+};
+function renderOpStatus() {
+  const el = document.getElementById('op-status');
+  if (!el) return;
+  const lines = [['sul', 'VLT Sul', 'COHAB II ↔ Sumaré'], ['norte', 'VLT Norte', 'COHAB III ↔ N. Recanto']];
+  let normal = 0, delayed = 0, stopped = 0;
+  const rows = lines.map(([line, label, route]) => {
+    const color = lineStatuses[line] || 'green';
+    const s = OP_STATUS_MAP[color] || OP_STATUS_MAP.green;
+    const delay = lineDelays[line] || 0;
+    if (color === 'green') normal++;
+    else if (color === 'black') stopped++;
+    else delayed++;
+    const statusTxt = color === 'green' ? 'Normal'
+      : color === 'yellow' ? (delay > 0 ? '+' + delay + ' min' : 'Leve atraso')
+      : color === 'red' ? (delay > 0 ? '+' + delay + ' min' : 'Muito atrasado')
+      : 'Suspenso';
+    const upd = lineStatusUpdated[line] ? '<small>atualizado ' + timeAgo(lineStatusUpdated[line]) + '</small>' : '';
+    return '<div class="op-row">'
+      + '<div class="op-badge ' + line + '">' + (line === 'sul' ? 'SUL' : 'NORTE') + '</div>'
+      + '<div class="op-info"><div class="op-line">' + label + '</div><div class="op-route">' + route + '</div></div>'
+      + '<div class="op-status"><b style="color:' + s.color + '">' + statusTxt + '</b>' + upd + '</div>'
+      + '</div>';
+  }).join('');
+  const pills = '<div class="op-pills">'
+    + '<span class="op-pill"><i style="background:#23a455"></i>' + normal + (normal === 1 ? ' linha normal' : ' linhas normais') + '</span>'
+    + (delayed ? '<span class="op-pill"><i style="background:#f5c842"></i>' + delayed + ' com atraso</span>' : '')
+    + (stopped ? '<span class="op-pill"><i style="background:#e03c3c"></i>' + stopped + ' fora de operação</span>' : '')
+    + '</div>';
+  el.innerHTML = pills + rows + '<div class="op-updated">Status atualizado pelo administrador do site.</div>';
+}
+
+// ── Página da estação: foto, localização, horários de passagem e informações ──
+const STATION_ADDRESS = {
+  'COHAB II': 'R. 4, S/N – COHAB II',
+  'Dom Expedito': 'Av. Othon de Alencar / CE-362, S/N – Dom Expedito',
+  'Blvd Duarte': 'Av. Othon de Alencar, S/N – Centro',
+  'C. dos Velhos': 'Av. Ildefonso de Holanda Cavalcante, S/N – Campo dos Velhos',
+  'Dom José': 'R. Pinto Lemos, S/N – Centro',
+  'Sumaré': 'R. Ferroviária, S/N ou R. José Maria Alverne – Sumaré',
+  'COHAB III': 'R. Menino Jesus de Praga, nº 1337 – COHAB III',
+  'J. Euclides': 'Av. John Sanford, S/N – Junco',
+  'Junco': 'Av. John Sanford, S/N – Junco',
+  'A. Brasília': 'Av. José Figueiredo de Paula Pessoa, S/N – Alto da Brasília',
+  'Grendene': 'Av. Pimentel Gomes, S/N – Alto da Expectativa',
+  'N. Recanto': 'Av. Pimentel Gomes, S/N – Novo Recanto'
+};
+const STATION_PHOTO = 'https://upload.wikimedia.org/wikipedia/commons/9/99/VLT_de_Sobral_junto_%C3%A0s_casas.webp';
+const LINE_DIAGRAM = {
+  sul: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Diagrama_da_Linha_2_-_Vermelha_%28Linha_Sul%29_do_VLT_de_Sobral.svg/960px-Diagrama_da_Linha_2_-_Vermelha_%28Linha_Sul%29_do_VLT_de_Sobral.svg.png',
+  norte: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Diagrama_da_Linha_1_-_Laranja_%28Linha_Norte%29_do_VLT_de_Sobral.svg/960px-Diagrama_da_Linha_1_-_Laranja_%28Linha_Norte%29_do_VLT_de_Sobral.svg.png'
+};
+function stationLines(name) {
+  return ['sul', 'norte'].filter(l => SCHEDULES[l].stations.includes(name));
+}
+function nextPassages(line, station, count) {
+  const data = SCHEDULES[line];
+  const now = effectiveNowMin(line);
+  const out = [];
+  for (let dir = 0; dir < 2; dir++) {
+    const stations = dir === 0 ? data.stations : [...data.stations].reverse();
+    const idx = stations.indexOf(station);
+    if (idx === -1) continue;
+    const dest = stations[stations.length - 1];
+    data.directions[dir].forEach(trip => {
+      const t = toMin(trip[idx]);
+      if (t >= now) out.push({ time: trip[idx], min: t, dest });
+    });
+  }
+  out.sort((a, b) => a.min - b.min);
+  return out.slice(0, count || 3);
+}
+function openStationDetail(name) {
+  closePressMenu();
+  openTrainLine = null; // a janela do trem não pode sobrescrever a da estação no refresh
+  const full = STATION_FULL[name] || name;
+  const lines = stationLines(name);
+  const coord = STATION_COORDS[name];
+  const addr = STATION_ADDRESS[name] || 'Sobral – CE';
+  const chips = lines.map(l => '<span class="station-chip ' + l + '">' + (l === 'sul' ? '🟢 Linha Sul' : '🔵 Linha Norte') + '</span>').join('');
+  const statusRows = lines.map(l => {
+    const color = lineStatuses[l] || 'green';
+    const s = OP_STATUS_MAP[color] || OP_STATUS_MAP.green;
+    const delay = lineDelays[l] || 0;
+    return '<div class="train-sheet-row"><span class="lbl">Status · ' + (l === 'sul' ? 'Sul' : 'Norte') + '</span><span class="val" style="color:' + s.color + '">' + s.label + (delay > 0 ? ' (+' + delay + ' min)' : '') + '</span></div>';
+  }).join('');
+  const depSections = lines.map(l => {
+    const list = nextPassages(l, name, 3);
+    const rows = list.length ? list.map(d => {
+      const eta = Math.max(0, d.min - effectiveNowMin(l));
+      return '<div class="station-dep"><span><b>' + d.time + '</b> <span class="dest">→ ' + escapeHtml(STATION_FULL[d.dest] || d.dest) + '</span></span><span class="eta">' + (eta === 0 ? 'agora' : 'em ' + eta + ' min') + '</span></div>';
+    }).join('') : '<div class="station-dep"><span>Sem mais passagens hoje</span></div>';
+    return '<div class="station-sec">Próximas passagens · ' + (l === 'sul' ? 'VLT Sul' : 'VLT Norte') + '</div>' + rows;
+  }).join('');
+  const diagrams = lines.map(l =>
+    '<div class="station-sec">Diagrama · ' + (l === 'sul' ? 'Linha Sul' : 'Linha Norte') + '</div>'
+    + '<img class="station-diagram" src="' + LINE_DIAGRAM[l] + '" alt="Diagrama da Linha ' + (l === 'sul' ? 'Sul' : 'Norte') + '" loading="lazy" />'
+  ).join('');
+  const mapsUrl = coord ? 'https://www.google.com/maps/dir/?api=1&destination=' + coord[0] + ',' + coord[1] : '#';
+  document.getElementById('train-sheet-content').innerHTML =
+    '<div class="station-photo"><img src="' + STATION_PHOTO + '" alt="VLT de Sobral" /><div class="station-photo-cap">VLT de Sobral · foto: Wikimedia Commons</div></div>'
+    + '<div class="station-title"><h3>' + escapeHtml(full) + '</h3><div class="station-chips">' + chips + '</div></div>'
+    + '<div class="station-sec">Informações</div>'
+    + '<div class="train-sheet-row"><span class="lbl">Endereço</span><span class="val">' + escapeHtml(addr) + '</span></div>'
+    + statusRows
+    + depSections
+    + diagrams
+    + '<div class="station-actions">'
+    + '<button onclick="showStationOnMap(\'' + name.replace(/\'/g, "\\'") + '\')">Ver no mapa</button>'
+    + '<a class="primary" href="' + mapsUrl + '" target="_blank" rel="noopener">Como chegar →</a>'
+    + '</div>';
+  document.getElementById('train-sheet').classList.add('open');
+  document.getElementById('train-sheet-backdrop').classList.add('open');
+}
+function showStationOnMap(name) {
+  closeTrainDetail();
+  const c = STATION_COORDS[name];
+  if (c && mapObj) {
+    mapObj.setView(c, 15);
+    document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 }
 
 // ── Detalhe do trem: janela ao tocar no 🚃 do mapa ──
@@ -1884,12 +2080,13 @@ async function loadStatus() {
     const data = await r.json();
     if (data && data.length > 0) {
       data.forEach(item => {
-        if (item.line === 'sul') lineStatuses.sul = item.color;
-        if (item.line === 'norte') lineStatuses.norte = item.color;
+        if (item.line === 'sul') { lineStatuses.sul = item.color; lineStatusUpdated.sul = item.updated_at; }
+        if (item.line === 'norte') { lineStatuses.norte = item.color; lineStatusUpdated.norte = item.updated_at; }
       });
     }
     // Atualiza indicador do header com o status da linha ativa no tracker
     applyHeaderStatus();
+    renderOpStatus();
     renderTracker(); // re-renderiza para mostrar o status da linha
   } catch(e) { applyHeaderStatus(); }
 }
@@ -2062,9 +2259,11 @@ async function init() {
   await Promise.all([loadStatus(), loadComments(), loadLinks(), loadDelays(), loadCommunityReports(), loadVerifiedReporters()]);
   renderTracker();
   renderNextDepartures();
+  renderOpStatus();
   loadTrainAlert();
   renderSchedule();
   setInterval(renderTracker, 60000);
+  setInterval(loadStatus, 120000); // status operacional sempre atualizado
   setInterval(updateTrainMarker, 1000); // trem desliza suave no mapa, em vez de pular a cada minuto
   setInterval(() => { renderNextDepartures(); refreshTrainDetail(); checkTrainAlerts(); }, 30000);
   setInterval(loadComments,  120000);
