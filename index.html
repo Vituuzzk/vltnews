@@ -760,6 +760,15 @@ async function authHeaders() {
     return token ? { ...SB, 'Authorization': 'Bearer ' + token } : SB;
   } catch (e) { return SB; }
 }
+// a lib do Supabase carrega com defer: espera ela existir antes de ler a sessão
+async function waitForSupabase(timeoutMs) {
+  const start = Date.now();
+  while (typeof supabase === 'undefined' || !supabase.createClient) {
+    if (Date.now() - start > timeoutMs) return false;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return true;
+}
 async function refreshAuthState() {
   const client = getAuthClient();
   if (client) {
@@ -1005,8 +1014,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.10.2';
+const APP_VERSION = '2.10.3';
 const CHANGELOG = [
+  {
+    version: '2.10.3', date: '10/12/2026',
+    items: [
+      'A conta agora fica logada ao abrir o site — não precisa entrar toda vez.',
+    ]
+  },
   {
     version: '2.10.2', date: '10/12/2026',
     items: [
@@ -3212,6 +3227,7 @@ async function init() {
   renderChangelog(); // AJUSTE: já preenche a versão no rodapé ao carregar
   checkNewsNotify();
   loadSuggestions();
+  await waitForSupabase(5000);
   refreshAuthState();
   if (!authListenerOn) {
     const client = getAuthClient();
