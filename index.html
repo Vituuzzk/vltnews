@@ -303,6 +303,33 @@
     .press-action:hover { border-color: var(--green); }
     .press-action small { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
 
+    /* ── POLIMENTO VISUAL v2.0: cara de aplicativo profissional ── */
+    html { scroll-behavior: smooth; }
+    body { -webkit-tap-highlight-color: transparent; }
+    header { position: sticky; top: 0; z-index: 500; background: rgba(13,13,13,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom-width: 1px; }
+    .header-status { border-radius: 999px; transition: all .25s ease; }
+    .card { border-radius: 18px; border-color: rgba(255,255,255,.07); box-shadow: 0 10px 28px rgba(0,0,0,.35); background: linear-gradient(180deg, #1d1d1d, #191919); }
+    .card-header { background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0)); }
+    .line-btn { border-radius: 12px; transition: all .25s ease; }
+    .line-btn.active { box-shadow: 0 0 0 1px var(--green), 0 4px 14px rgba(35,164,85,.25); }
+    .report-btn, .dir-btn { transition: all .2s ease; }
+    .btn-save, .btn-cancel { transition: transform .15s ease, filter .2s ease; }
+    .btn-save:hover, .btn-cancel:hover { filter: brightness(1.15); }
+    .btn-save:active, .btn-cancel:active { transform: scale(.97); }
+    #map { border-radius: 14px; }
+    .modal { animation: fadeUp .3s ease both; }
+    .train-marker { transition: transform 1s linear; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    main > .card { animation: fadeUp .55s cubic-bezier(.22,.8,.3,1) both; }
+    main > .card:nth-child(2) { animation-delay: .06s; }
+    main > .card:nth-child(3) { animation-delay: .12s; }
+    main > .card:nth-child(4) { animation-delay: .18s; }
+    main > .card:nth-child(5) { animation-delay: .24s; }
+    main > .card:nth-child(6) { animation-delay: .30s; }
+    main > .card:nth-child(7) { animation-delay: .36s; }
+    @keyframes numPop { 0% { transform: scale(1.15); } 100% { transform: scale(1); } }
+    .next-dep-num { animation: numPop .45s ease; font-variant-numeric: tabular-nums; }
+
     /* ── MAPA ── */
     .map-body { padding: 16px; }
     #map { height: 380px; border-radius: 10px; border: 1px solid var(--border); z-index: 1; }
@@ -693,8 +720,15 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '2.0.0';
 const CHANGELOG = [
+  {
+    version: '2.0.0', date: '10/12/2026',
+    items: [
+      'Visual profissional: mapa escuro, topo fixo com desfoque, cartões com sombra e cantos maiores, animações de entrada e contagem com pulso.',
+      'O trem agora desliza suave no mapa, atualizado a cada segundo.',
+    ]
+  },
   {
     version: '1.9.0', date: '10/12/2026',
     items: [
@@ -853,9 +887,9 @@ function initMap() {
   const el = document.getElementById('map');
   if (!el || typeof L === 'undefined') return;
   mapObj = L.map('map', { scrollWheelZoom: false }).setView([-3.681, -40.353], 13);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18,
-    attribution: '© OpenStreetMap contributors'
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors © CARTO'
   }).addTo(mapObj);
   L.polyline(TRACK_SUL, { color: '#23a455', weight: 4 }).addTo(mapObj);
   L.polyline(TRACK_NORTE, { color: '#2b7de9', weight: 4 }).addTo(mapObj);
@@ -2031,6 +2065,7 @@ async function init() {
   loadTrainAlert();
   renderSchedule();
   setInterval(renderTracker, 60000);
+  setInterval(updateTrainMarker, 1000); // trem desliza suave no mapa, em vez de pular a cada minuto
   setInterval(() => { renderNextDepartures(); refreshTrainDetail(); checkTrainAlerts(); }, 30000);
   setInterval(loadComments,  120000);
   setInterval(async () => { await Promise.all([loadCommunityReports(), loadVerifiedReporters()]); if (trackerMode==='comunidade') renderTracker(); }, 30000);
