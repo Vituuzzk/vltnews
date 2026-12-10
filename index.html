@@ -40,7 +40,7 @@
     }
     .logo-icon { width: 48px; height: 48px; flex-shrink: 0; }
     .logo-text { display: flex; flex-direction: column; }
-    .logo-text span:first-child { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 3px; color: var(--green2); line-height: 1; }
+    .logo-text span:first-child { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 3px; line-height: 1; background: linear-gradient(90deg, #2ee06f, #2b7de9 60%, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .logo-text span:last-child  { font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
 
     .header-status {
@@ -361,12 +361,33 @@
     body { padding-bottom: 78px; }
     .card { scroll-margin-top: 76px; }
     .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; justify-content: space-around; background: rgba(13,13,13,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
-    .bottom-nav button { flex: 1; background: none; border: none; color: var(--muted); font-size: 0.68rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; cursor: pointer; }
+    .bottom-nav button { flex: 1; background: none; border: none; color: var(--muted); font-size: 0.62rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; cursor: pointer; }
     .bottom-nav button span { font-size: 1.25rem; line-height: 1; }
     .bottom-nav button.active { color: var(--green2); }
+    #bottom-nav button[data-tab="trem"].active { color: #2dd4bf; }
+    #bottom-nav button[data-tab="comunidade"].active { color: #a78bfa; }
+    #bottom-nav button[data-tab="noticias"].active { color: #f59e0b; }
+    #bottom-nav button[data-tab="horarios"].active { color: #6aa9ff; }
     .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; font-size: 1.3rem; line-height: 1; vertical-align: middle; }
-    .card-header .material-symbols-outlined { font-size: 1.25rem; }
-    .bottom-nav button .material-symbols-outlined { font-size: 1.4rem; }
+    .card-header .material-symbols-outlined { font-size: 1.25rem; background: rgba(35,164,85,.16); color: var(--green2); padding: 6px; border-radius: 10px; }
+    #sec-ranking .card-header .material-symbols-outlined { background: rgba(139,92,246,.18); color: #a78bfa; }
+    #sec-sugestoes .card-header .material-symbols-outlined { background: rgba(245,197,66,.18); color: #f5c542; }
+    #sec-noticias .card-header .material-symbols-outlined { background: rgba(245,158,11,.18); color: #f59e0b; }
+    #sec-mural .card-header .material-symbols-outlined { background: rgba(236,72,153,.18); color: #ec4899; }
+    #sec-horarios .card-header .material-symbols-outlined { background: rgba(43,125,233,.18); color: #6aa9ff; }
+    #sec-rastreador .card-header .material-symbols-outlined { background: rgba(45,212,191,.16); color: #2dd4bf; }
+    #sec-links .card-header .material-symbols-outlined { background: rgba(34,211,238,.16); color: #22d3ee; }
+    .report-del { background: none; border: none; cursor: pointer; font-size: 0.85rem; padding: 2px 4px; }
+    #news-notify { display: none; align-items: flex-start; gap: 10px; background: linear-gradient(135deg, rgba(35,164,85,.16), rgba(43,125,233,.16)); border: 1px solid rgba(43,125,233,.4); border-radius: 12px; padding: 12px 14px; font-size: 0.88rem; line-height: 1.45; }
+    #news-notify .news-actions { display: flex; gap: 8px; margin-top: 8px; }
+    #news-notify button { background: var(--green); color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
+    #news-notify button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .sug-row { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    .sug-row:last-child { border-bottom: none; }
+    .sug-body { flex: 1; min-width: 0; }
+    .sug-name { font-weight: 700; font-size: 0.85rem; margin-bottom: 2px; }
+    .sug-text { line-height: 1.45; overflow-wrap: break-word; }
+    .bottom-nav button .material-symbols-outlined { font-size: 1.3rem; }
     .station-photo-btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
     .op-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
     .op-row:last-child { border-bottom: none; }
@@ -494,6 +515,12 @@
 </header>
 
 <main>
+  <div id="news-notify">
+    <div style="flex:1;min-width:0"><span id="news-notify-text"></span>
+      <div class="news-actions"><button onclick="openChangelogModal();dismissNewsNotify();">Ver tudo</button><button class="ghost" onclick="dismissNewsNotify()">Depois</button></div>
+    </div>
+    <button class="ghost" onclick="dismissNewsNotify()" style="padding:4px 9px">✕</button>
+  </div>
   <div class="sunday-banner" id="sunday-banner">📅 <b>Hoje é domingo</b> — o VLT de Sobral normalmente não opera aos domingos. Em datas especiais (Enem, eleições) há operação com horários diferentes, anunciada no mural de avisos.</div>
 
   <!-- PRÓXIMAS PARTIDAS -->
@@ -547,6 +574,7 @@
       <div class="map-legend">
         <span><i class="legend-line" style="background:#23a455"></i> Linha Sul</span>
         <span><i class="legend-line" style="background:#2b7de9"></i> Linha Norte</span>
+        <span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#8b5cf6"></i> Estação das 2 linhas</span>
         <span>🚃 posição dos 2 VLTs · toque numa estação pra ver os detalhes</span>
       </div>
     </div>
@@ -556,10 +584,26 @@
   <!-- TOP COLABORADORES -->
   <div class="card" id="sec-ranking">
     <div class="card-header">
-      <span class="material-symbols-outlined">emoji_events</span><h2>Top colaboradores</h2><span class="badge">COMUNIDADE</span>
+      <span class="material-symbols-outlined">group</span><h2>Comunidade</h2><span class="badge">COLABORADORES</span>
     </div>
     <div id="top-reporters"><div class="top-empty">Carregando...</div></div>
     <div class="card-footer">Quem mais reporta o trem ajuda todo mundo a saber onde ele está.<br /><button class="station-photo-btn" onclick="openMyProfile()" style="margin-top:10px"><span class="material-symbols-outlined" style="font-size:1rem;vertical-align:-3px">person</span> Meu perfil</button></div>
+  </div>
+
+  <!-- SUGESTÕES -->
+  <div class="card" id="sec-sugestoes">
+    <div class="card-header">
+      <span class="material-symbols-outlined">lightbulb</span><h2>Sugestões</h2><span class="badge">IDEIAS DA GALERA</span>
+    </div>
+    <div class="comments-body">
+      <div class="comment-form">
+        <textarea class="comment-input" id="suggestion-input" rows="2" placeholder="Sugestão pro site... ex: mostrar o VLT no mapa com outro ícone"></textarea>
+        <button class="comment-send" onclick="postSuggestion()">Enviar</button>
+      </div>
+      <div class="comments-list" id="suggestions-list">
+        <div class="empty-comments">Nenhuma sugestão ainda. Manda a primeira!</div>
+      </div>
+    </div>
   </div>
 
   <div class="card" id="sec-links">
@@ -627,6 +671,7 @@
   <button data-tab="inicio" onclick="switchTab('inicio')" class="active"><span class="material-symbols-outlined">home</span>Início</button>
   <button data-tab="trem" onclick="switchTab('trem')"><span class="material-symbols-outlined">directions_railway</span>Trem</button>
   <button data-tab="mapa" onclick="switchTab('mapa')"><span class="material-symbols-outlined">map</span>Mapa</button>
+  <button data-tab="comunidade" onclick="switchTab('comunidade')"><span class="material-symbols-outlined">group</span>Comunidade</button>
   <button data-tab="noticias" onclick="switchTab('noticias')"><span class="material-symbols-outlined">newspaper</span>Notícias</button>
   <button data-tab="horarios" onclick="switchTab('horarios')"><span class="material-symbols-outlined">schedule</span>Horários</button>
 </nav>
@@ -827,8 +872,20 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.8.0';
 const CHANGELOG = [
+  {
+    version: '2.8.0', date: '10/12/2026',
+    items: [
+      'Aba Comunidade: todos os perfis da galera num só lugar, com ranking completo, medalhas e visitas ao perfil.',
+      'Visitas ao perfil: cada perfil mostra quantas pessoas já visitaram (1 visita por pessoa).',
+      'Apagar o próprio reporte: quem reportou pode apagar na hora, no próprio perfil (botão 🗑️).',
+      'Sugestões: caixa de ideias da galera — manda a tua e apaga se mudar de ideia.',
+      'Novidades como notificação: quando sair versão nova, aparece um aviso no topo com o que mudou.',
+      'Mais cores: estações no mapa com a cor da linha (roxo onde as 2 passam), títulos e ícones coloridos, barra de navegação com cor por aba.',
+      'Sem repetição: o ranking saiu da aba do Mapa e agora vive só na Comunidade.',
+    ]
+  },
   {
     version: '2.7.0', date: '10/12/2026',
     items: [
@@ -1111,7 +1168,9 @@ function initMap() {
       const c = STATION_COORDS[name];
       if (!c) return;
       const full = STATION_FULL[name] || name;
-      L.circleMarker(c, { radius: 6, color: '#0d0d0d', weight: 2, fillColor: '#ffffff', fillOpacity: 1 })
+      const linesHere = ['sul', 'norte'].filter(l => SCHEDULES[l].stations.includes(name));
+      const fill = linesHere.length > 1 ? '#8b5cf6' : linesHere[0] === 'sul' ? '#23a455' : '#2b7de9';
+      L.circleMarker(c, { radius: 6, color: '#0d0d0d', weight: 2, fillColor: fill, fillOpacity: 1 })
         .on('click', () => openStationDetail(name))
         .addTo(mapObj);
     });
@@ -2333,7 +2392,7 @@ async function openProfile(reporterId) {
   const bio = (prof && prof.bio) ? prof.bio : 'Colaborador do VLT NEWS — reporta onde o trem está pra ajudar todo mundo.';
   let all = [];
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?reporter_id=eq.${encodeURIComponent(reporterId)}&select=station,line,reported_at&order=reported_at.desc&limit=200`, { headers: SB });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?reporter_id=eq.${encodeURIComponent(reporterId)}&select=id,station,line,reported_at&order=reported_at.desc&limit=200`, { headers: SB });
     if (r.ok) all = await r.json();
   } catch (e) {}
   const recent = all.slice(0, 5);
@@ -2343,14 +2402,25 @@ async function openProfile(reporterId) {
   all.forEach(x => { if (x.station) stationCounts[x.station] = (stationCounts[x.station] || 0) + 1; });
   const topStation = Object.keys(stationCounts).sort((a, b) => stationCounts[b] - stationCounts[a])[0] || null;
   const since = all.length ? new Date(all[all.length - 1].reported_at).toLocaleDateString('pt-BR') : null;
+  // visita ao perfil: registra quem viu (1x por pessoa) e conta o total
+  let viewCount = 0;
+  try {
+    const myId = myReporterId() || getOrCreateReporterId();
+    if (myId && myId !== reporterId) {
+      await fetch(`${SUPABASE_URL}/rest/v1/profile_views?on_conflict=profile_id,viewer_id`, { method: 'POST', headers: { ...SB, 'Prefer': 'resolution=ignore-duplicates' }, body: JSON.stringify({ profile_id: reporterId, viewer_id: myId }) });
+    }
+    const vr = await fetch(`${SUPABASE_URL}/rest/v1/profile_views?profile_id=eq.${encodeURIComponent(reporterId)}&select=viewer_id&limit=1000`, { headers: SB });
+    if (vr.ok) viewCount = (await vr.json()).length;
+  } catch (e) {}
   const statsHtml = all.length ? '<div style="display:flex;gap:8px;padding:4px 16px 10px;flex-wrap:wrap">'
     + '<span class="profile-stat"><b>' + all.length + '</b> reporte' + (all.length > 1 ? 's' : '') + '</span>'
+    + '<span class="profile-stat">👀 <b>' + viewCount + '</b> visita' + (viewCount === 1 ? '' : 's') + '</span>'
     + '<span class="profile-stat"><b>' + sulCount + '</b> Sul · <b>' + norteCount + '</b> Norte</span>'
     + (topStation ? '<span class="profile-stat">📍 Mais reporta: <b>' + escapeHtml(STATION_FULL[topStation] || topStation) + '</b></span>' : '')
     + (since ? '<span class="profile-stat">Desde ' + since + '</span>' : '')
     + '</div>' : '';
   const rankIdx = topReporters.findIndex(t => t.reporter_id === reporterId);
-  const recentHtml = recent.length ? recent.map(x => '<div class="station-dep"><span>' + (x.line ? '<span class="next-dep-badge ' + x.line + '" style="font-size:0.6rem;padding:2px 6px">' + (x.line === 'sul' ? 'SUL' : 'NORTE') + '</span> ' : '') + '📍 ' + escapeHtml(STATION_FULL[x.station] || x.station) + '</span><span class="eta">' + timeAgo(x.reported_at) + '</span></div>').join('') : '<div class="station-dep"><span>Nenhum reporte recente</span></div>';
+  const recentHtml = recent.length ? recent.map(x => '<div class="station-dep"><span>' + (x.line ? '<span class="next-dep-badge ' + x.line + '" style="font-size:0.6rem;padding:2px 6px">' + (x.line === 'sul' ? 'SUL' : 'NORTE') + '</span> ' : '') + '📍 ' + escapeHtml(STATION_FULL[x.station] || x.station) + '</span><span class="eta">' + timeAgo(x.reported_at) + (isMine && x.id ? ' <button class="report-del" title="Apagar este reporte" onclick="deleteMyReport(' + x.id + ')">🗑️</button>' : '') + '</span></div>').join('') : '<div class="station-dep"><span>Nenhum reporte recente</span></div>';
   document.getElementById('train-sheet-content').innerHTML =
     '<div style="display:flex;gap:14px;align-items:center;padding:18px 16px 4px">' + avatarHtml(prof, seq, 64)
     + '<div><h3 style="margin:0;font-size:1.15rem">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge(17) + '</span>' : '') + '</h3>'
@@ -2364,6 +2434,84 @@ async function openProfile(reporterId) {
     + '</div>';
   document.getElementById('train-sheet').classList.add('open');
   document.getElementById('train-sheet-backdrop').classList.add('open');
+}
+
+async function deleteMyReport(id) {
+  if (!id) return;
+  if (!confirm('Apagar este reporte?')) return;
+  const myId = myReporterId();
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?id=eq.${id}&reporter_id=eq.${encodeURIComponent(myId)}`, { method: 'DELETE', headers: SB });
+    if (!r.ok) { notifyToast('Não consegui apagar. Tenta de novo.'); return; }
+    notifyToast('Reporte apagado.');
+    loadTopReporters();
+    openProfile(myId);
+  } catch (e) { notifyToast('Não consegui apagar. Tenta de novo.'); }
+}
+
+// ── Sugestões da galera ──
+async function loadSuggestions() {
+  const el = document.getElementById('suggestions-list');
+  if (!el) return;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/suggestions?select=id,text,reporter_id,reporter_seq,created_at&order=created_at.desc&limit=50`, { headers: SB });
+    if (!r.ok) return;
+    const data = await r.json();
+    if (!data || !data.length) { el.innerHTML = '<div class="empty-comments">Nenhuma sugestão ainda. Manda a primeira!</div>'; return; }
+    const myId = myReporterId();
+    el.innerHTML = data.map(sg => {
+      const prof = reporterProfiles[sg.reporter_id] || null;
+      const name = (prof && prof.nickname) ? prof.nickname : (sg.reporter_seq ? 'Usuário #' + String(sg.reporter_seq).padStart(3, '0') : 'Alguém');
+      const mine = myId && sg.reporter_id === myId;
+      return '<div class="sug-row"><div class="rank-avatar">' + avatarHtml(prof, sg.reporter_seq || 0, 30) + '</div>'
+        + '<div class="sug-body"><div class="sug-name">' + escapeHtml(name) + ' <span class="eta">' + timeAgo(sg.created_at) + '</span>' + (mine ? ' <button class="report-del" title="Apagar sugestão" onclick="deleteSuggestion(' + sg.id + ')">🗑️</button>' : '') + '</div>'
+        + '<div class="sug-text">' + escapeHtml(sg.text) + '</div></div></div>';
+    }).join('');
+  } catch (e) {}
+}
+async function postSuggestion() {
+  const input = document.getElementById('suggestion-input');
+  const text = (input.value || '').trim();
+  if (!text) { notifyToast('Escreve a sugestão primeiro.'); return; }
+  const myId = myReporterId() || getOrCreateReporterId();
+  let mySeq = null;
+  try { const v = localStorage.getItem('vlt_reporter_seq'); mySeq = v ? parseInt(v, 10) : null; } catch (e) {}
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/suggestions`, { method: 'POST', headers: SB, body: JSON.stringify({ text, reporter_id: myId, reporter_seq: mySeq }) });
+    if (!r.ok) { notifyToast('Não consegui enviar. Tenta de novo.'); return; }
+    input.value = '';
+    notifyToast('Sugestão enviada. Valeu!');
+    loadSuggestions();
+  } catch (e) { notifyToast('Não consegui enviar. Tenta de novo.'); }
+}
+async function deleteSuggestion(id) {
+  if (!id) return;
+  if (!confirm('Apagar esta sugestão?')) return;
+  const myId = myReporterId();
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/suggestions?id=eq.${id}&reporter_id=eq.${encodeURIComponent(myId)}`, { method: 'DELETE', headers: SB });
+    if (!r.ok) { notifyToast('Não consegui apagar. Tenta de novo.'); return; }
+    loadSuggestions();
+  } catch (e) { notifyToast('Não consegui apagar. Tenta de novo.'); }
+}
+
+// ── Novidades como notificação: avisa quando sai versão nova ──
+function checkNewsNotify() {
+  let seen = null;
+  try { seen = localStorage.getItem('vlt_seen_version'); } catch (e) {}
+  if (seen === APP_VERSION) return;
+  const entry = (typeof CHANGELOG !== 'undefined') ? CHANGELOG.find(c => c.version === APP_VERSION) : null;
+  if (!entry) return;
+  if (!seen) { try { localStorage.setItem('vlt_seen_version', APP_VERSION); } catch (e) {} return; } // primeira visita: não notifica
+  const el = document.getElementById('news-notify');
+  if (!el) return;
+  document.getElementById('news-notify-text').innerHTML = '<b>✨ Novidades da v' + APP_VERSION + ':</b> ' + entry.items.slice(0, 2).map(escapeHtml).join(' · ');
+  el.style.display = 'flex';
+}
+function dismissNewsNotify() {
+  try { localStorage.setItem('vlt_seen_version', APP_VERSION); } catch (e) {}
+  const el = document.getElementById('news-notify');
+  if (el) el.style.display = 'none';
 }
 
 function openProfileEditor() {
@@ -2448,7 +2596,8 @@ async function saveProfile() {
 const TABS = {
   inicio: ['sec-inicio', 'sec-status', 'sec-links'],
   trem: ['sec-rastreador'],
-  mapa: ['sec-mapa', 'sec-ranking'],
+  mapa: ['sec-mapa'],
+  comunidade: ['sec-ranking', 'sec-sugestoes'],
   noticias: ['sec-noticias', 'sec-mural'],
   horarios: ['sec-horarios'],
 };
@@ -2540,6 +2689,7 @@ async function loadOnlineCount() {
 }
 
 // ── Top colaboradores: quem mais reportou o trem ──
+let profileViewCounts = {};
 async function loadTopReporters() {
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?select=reporter_seq,reporter_id,reported_at&order=reported_at.desc&limit=500`, { headers: SB });
@@ -2552,7 +2702,15 @@ async function loadTopReporters() {
       if (!counts[seq]) counts[seq] = { seq, reporter_id: rep.reporter_id, n: 0 };
       counts[seq].n++;
     });
-    topReporters = Object.values(counts).sort((a, b) => b.n - a.n).slice(0, 5);
+    topReporters = Object.values(counts).sort((a, b) => b.n - a.n);
+    try {
+      const vr = await fetch(`${SUPABASE_URL}/rest/v1/profile_views?select=profile_id&limit=1000`, { headers: SB });
+      if (vr.ok) {
+        const vdata = await vr.json();
+        profileViewCounts = {};
+        (vdata || []).forEach(v => { if (v.profile_id) profileViewCounts[v.profile_id] = (profileViewCounts[v.profile_id] || 0) + 1; });
+      }
+    } catch (e) {}
     renderTopReporters();
   } catch (e) { /* sem ranking por enquanto */ }
 }
@@ -2560,14 +2718,17 @@ function renderTopReporters() {
   const el = document.getElementById('top-reporters');
   if (!el) return;
   if (!topReporters.length) { el.innerHTML = '<div class="top-empty">Nenhum reporte ainda — seja o primeiro a reportar o trem!</div>'; return; }
+  const ringColors = ['#f5c542', '#c0c0c0', '#cd7f32'];
   el.innerHTML = topReporters.map((t, i) => {
     const verified = (typeof verifiedReporters !== 'undefined' && verifiedReporters) ? verifiedReporters.has(t.reporter_id) : false;
-    const medal = ['🥇', '🥈', '🥉', '4º', '5º'][i] || (i + 1) + 'º';
+    const medal = ['🥇', '🥈', '🥉'][i] || (i + 1) + 'º';
     const prof = reporterProfiles[t.reporter_id] || null;
     const name = (prof && prof.nickname) ? prof.nickname : 'Usuário #' + String(t.seq).padStart(3, '0');
+    const views = profileViewCounts[t.reporter_id] || 0;
+    const ring = i < 3 ? ' style="border:2px solid ' + ringColors[i] + ';border-radius:50%;padding:1px"' : '';
     return '<div class="op-row" onclick="openProfile(\'' + (t.reporter_id || '').replace(/\'/g, "\\'") + '\')" style="cursor:pointer"><div class="op-badge" style="background:#2a2a2a;color:#fff">' + medal + '</div>'
-      + '<div class="rank-avatar">' + avatarHtml(prof, t.seq, 34) + '</div>'
-      + '<div class="op-info"><div class="op-line">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge() + '</span>' : '') + '</div><div class="op-route">reportes da comunidade · tocar para ver o perfil</div></div>'
+      + '<div class="rank-avatar"' + ring + '>' + avatarHtml(prof, t.seq, 34) + '</div>'
+      + '<div class="op-info"><div class="op-line">' + escapeHtml(name) + (verified ? ' <span class="verified-badge">' + verifiedBadge() + '</span>' : '') + '</div><div class="op-route">' + (views ? '👀 ' + views + ' visita' + (views > 1 ? 's' : '') + ' · ' : '') + 'tocar para ver o perfil</div></div>'
       + '<div class="op-status">' + t.n + ' reporte' + (t.n > 1 ? 's' : '') + '</div></div>';
   }).join('');
 }
@@ -2854,6 +3015,8 @@ async function loadVerifiedReporters() {
 // ── Init ──
 async function init() {
   renderChangelog(); // AJUSTE: já preenche a versão no rodapé ao carregar
+  checkNewsNotify();
+  loadSuggestions();
   renderTimeline();
   initMap();
   await Promise.all([loadStatus(), loadComments(), loadLinks(), loadDelays(), loadCommunityReports(), loadVerifiedReporters()]);
@@ -2867,7 +3030,7 @@ async function init() {
   setInterval(updateTrainMarker, 1000); // trem desliza suave no mapa, em vez de pular a cada minuto
   setInterval(() => { renderNextDepartures(); renderMapNextDepartures(); refreshTrainDetail(); checkTrainAlerts(); }, 10000);
   setInterval(loadComments,  120000);
-  setInterval(loadTopReporters, 300000);
+  setInterval(() => { loadTopReporters(); loadSuggestions(); }, 300000);
   setInterval(loadReporterProfiles, 300000);
   setInterval(() => { heartbeatOnline(); loadOnlineCount(); }, 10000);
   setInterval(async () => { await Promise.all([loadCommunityReports(), loadVerifiedReporters()]); if (trackerMode==='comunidade') renderTracker(); }, 30000);
