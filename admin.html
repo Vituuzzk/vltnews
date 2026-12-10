@@ -147,10 +147,12 @@
   <div class="login-box">
     <div class="login-logo">VLT NEWS</div>
     <div class="login-sub">Painel Administrativo</div>
+    <div class="login-label">User</div>
+    <input class="login-input" id="login-user" placeholder="@user" autocapitalize="off" style="letter-spacing:1px" onkeydown="if(event.key==='Enter')doLogin()" />
     <div class="login-label">Senha</div>
     <input class="login-input" type="password" id="login-input" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()" />
     <button class="login-btn" onclick="doLogin()">Entrar</button>
-    <div class="login-error" id="login-error">Senha incorreta.</div>
+    <div class="login-error" id="login-error">User ou senha errados.</div>
   </div>
 </div>
 
@@ -293,10 +295,10 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 const SUPABASE_URL    = 'https://wkakcgqyqpzfbeunedji.supabase.co';
 const SUPABASE_KEY    = 'sb_publishable_gia3FwnKYlPaHOPB0zDDDg_dnyDow5X';
-const ADMIN_PASSWORD  = 'batata';
 const COMMENT_LIFETIME_HOURS = 24;
 
 const SB = {
@@ -305,6 +307,34 @@ const SB = {
   'Content-Type': 'application/json',
   'Prefer': 'return=representation'
 };
+
+// ── Auth do admin: entra com a conta do site, sem senha no código ──
+const AUTH_DOMAIN = 'vltnews.app';
+let sbAuth = null;
+let currentUser = null;
+function getAuthClient() {
+  if (sbAuth) return sbAuth;
+  if (typeof supabase === 'undefined' || !supabase.createClient) return null;
+  sbAuth = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  return sbAuth;
+}
+async function authHeaders() {
+  const client = getAuthClient();
+  if (!client) return SB;
+  try {
+    const { data } = await client.auth.getSession();
+    const token = data && data.session && data.session.access_token;
+    return token ? { ...SB, 'Authorization': 'Bearer ' + token } : SB;
+  } catch (e) { return SB; }
+}
+async function checkIsAdmin() {
+  const client = getAuthClient();
+  if (!client) return false;
+  try {
+    const { data, error } = await client.rpc('am_i_admin');
+    return !error && data === true;
+  } catch (e) { return false; }
+}
 
 const STATUS_MAP = {
   green:  { color: '#1a7a3c', label: 'No horário' },
@@ -430,21 +460,55 @@ let activeSchedLine = 'sul';
 let activeSchedDir  = 0;
 
 // ── LOGIN ──
-function doLogin() {
-  if (document.getElementById('login-input').value === ADMIN_PASSWORD) {
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('admin-screen').style.display = 'block';
-    initAdmin();
-  } else {
-    document.getElementById('login-error').style.display = 'block';
-    document.getElementById('login-input').value = '';
+async function doLogin() {
+  const u = (document.getElementById('login-user').value || '').trim().toLowerCase();
+  const p = document.getElementById('login-input').value || '';
+  const err = document.getElementById('login-error');
+  err.style.display = 'none';
+  if (!u || !p) { err.textContent = 'Preenche o user e a senha.'; err.style.display = 'block'; return; }
+  const client = getAuthClient();
+  if (!client) { err.textContent = 'Não consegui abrir o login. Tenta de novo.'; err.style.display = 'block'; return; }
+  const { data, error } = await client.auth.signInWithPassword({ email: u + '@' + AUTH_DOMAIN, password: p });
+  if (error || !data.session) { err.textContent = 'User ou senha errados.'; err.style.display = 'block'; return; }
+  currentUser = data.session.user;
+  let admin = await checkIsAdmin();
+  if (!admin) {
+    try { await client.rpc('claim_admin'); admin = await checkIsAdmin(); } catch (e) {}
   }
+  if (!admin) {
+    err.textContent = 'Essa conta não é admin.';
+    err.style.display = 'block';
+    try { await client.auth.signOut(); } catch (e) {}
+    currentUser = null;
+    return;
+  }
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('admin-screen').style.display = 'block';
+  initAdmin();
 }
-function doLogout() {
+async function doLogout() {
+  const client = getAuthClient();
+  if (client) { try { await client.auth.signOut(); } catch (e) {} }
+  currentUser = null;
   document.getElementById('admin-screen').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
   document.getElementById('login-input').value = '';
 }
+(async function restoreAdminSession() {
+  const client = getAuthClient();
+  if (!client) return;
+  try {
+    const { data } = await client.auth.getSession();
+    if (data && data.session) {
+      currentUser = data.session.user;
+      if (await checkIsAdmin()) {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('admin-screen').style.display = 'block';
+        initAdmin();
+      }
+    }
+  } catch (e) {}
+})();
 
 // ── TOAST ──
 function showToast(msg) {
@@ -512,12 +576,12 @@ async function saveStatus() {
   const existing = await check.json();
   if (existing && existing.length > 0) {
     await fetch(`${SUPABASE_URL}/rest/v1/status?line=eq.${line}`, {
-      method: 'PATCH', headers: SB,
+      method: 'PATCH', headers: await authHeaders(),
       body: JSON.stringify({ color, updated_at: new Date().toISOString() })
     });
   } else {
     await fetch(`${SUPABASE_URL}/rest/v1/status`, {
-      method: 'POST', headers: SB,
+      method: 'POST', headers: await authHeaders(),
       body: JSON.stringify({ line, color, updated_at: new Date().toISOString() })
     });
   }
@@ -560,12 +624,12 @@ async function saveDelay() {
     const existing = await check.json();
     if (existing && existing.length > 0) {
       await fetch(`${SUPABASE_URL}/rest/v1/delays?line=eq.${line}`, {
-        method: 'PATCH', headers: SB,
+        method: 'PATCH', headers: await authHeaders(),
         body: JSON.stringify({ minutes, updated_at: new Date().toISOString() })
       });
     } else {
       await fetch(`${SUPABASE_URL}/rest/v1/delays`, {
-        method: 'POST', headers: SB,
+        method: 'POST', headers: await authHeaders(),
         body: JSON.stringify({ line, minutes, updated_at: new Date().toISOString() })
       });
     }
@@ -606,12 +670,12 @@ async function toggleVerifyReporter(reporterId, reporterName) {
   if (!reporterId) return;
   try {
     if (verifiedReporters.has(reporterId)) {
-      await fetch(`${SUPABASE_URL}/rest/v1/verified_reporters?reporter_id=eq.${encodeURIComponent(reporterId)}`, { method: 'DELETE', headers: SB });
+      await fetch(`${SUPABASE_URL}/rest/v1/verified_reporters?reporter_id=eq.${encodeURIComponent(reporterId)}`, { method: 'DELETE', headers: await authHeaders() });
       verifiedReporters.delete(reporterId);
       showToast(`Selo removido de ${reporterName || 'anônimo'}.`);
     } else {
       await fetch(`${SUPABASE_URL}/rest/v1/verified_reporters`, {
-        method: 'POST', headers: SB,
+        method: 'POST', headers: await authHeaders(),
         body: JSON.stringify({ reporter_id: reporterId, name: reporterName || null, verified_at: new Date().toISOString() })
       });
       verifiedReporters.add(reporterId);
@@ -636,7 +700,7 @@ async function loadReporterProfilesAdmin() {
 async function deleteReporterProfile(reporterId) {
   if (!reporterId || !confirm('Apagar o perfil público deste colaborador?')) return;
   try {
-    const del = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_delete_profile`, { method: 'POST', headers: SB, body: JSON.stringify({ p_reporter_id: reporterId, p_password: ADMIN_PASSWORD }) });
+    const del = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_delete_profile`, { method: 'POST', headers: await authHeaders(), body: JSON.stringify({ p_reporter_id: reporterId }) });
     if (!del.ok || (await del.json()) !== true) throw new Error('delete');
     delete reporterProfilesAdmin[reporterId];
     showToast('Perfil apagado.');
@@ -671,7 +735,7 @@ async function saveEditProfile() {
   if (password && password.length < 6) { showToast('A senha precisa de pelo menos 6 caracteres.'); return; }
   if (username && !/^[a-z][a-z0-9_.]{2,19}$/.test(username)) { showToast('User inválido: começa com letra, 3 a 20 caracteres.'); return; }
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_update_account`, { method: 'POST', headers: SB, body: JSON.stringify({ p_reporter_id: editingReporterId, p_password: ADMIN_PASSWORD, p_username: username || null, p_new_password: password || null, p_nickname: nickname, p_bio: bio, p_avatar_url: avatar || null }) });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_update_account`, { method: 'POST', headers: await authHeaders(), body: JSON.stringify({ p_reporter_id: editingReporterId, p_username: username || null, p_new_password: password || null, p_nickname: nickname, p_bio: bio, p_avatar_url: avatar || null }) });
     if (!r.ok) throw new Error('rpc');
     const ok = await r.json();
     if (ok !== true) throw new Error('denied');
@@ -727,7 +791,7 @@ async function loadCommunityReportsList() {
 async function clearCommunityReports() {
   if (!confirm('Apagar todos os reportes da comunidade para a ' + (activeReportsLine === 'sul' ? 'Linha Sul' : 'Linha Norte') + '?')) return;
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/community_reports?line=eq.${activeReportsLine}`, { method: 'DELETE', headers: SB });
+    await fetch(`${SUPABASE_URL}/rest/v1/community_reports?line=eq.${activeReportsLine}`, { method: 'DELETE', headers: await authHeaders() });
     await loadCommunityReportsList();
     showToast('Reportes removidos.');
   } catch(e) { showToast('Erro ao limpar reportes.'); }
@@ -755,7 +819,7 @@ async function saveLinks() {
     const name = document.getElementById(`link-name-${link.id}`).value.trim();
     const url  = document.getElementById(`link-url-${link.id}`).value.trim();
     await fetch(`${SUPABASE_URL}/rest/v1/links?id=eq.${link.id}`, {
-      method: 'PATCH', headers: SB, body: JSON.stringify({ name, url })
+      method: 'PATCH', headers: await authHeaders(), body: JSON.stringify({ name, url })
     });
   }
   showToast('Links salvos!');
@@ -851,12 +915,12 @@ async function saveSchedules() {
     const existing = await check.json();
     if (existing && existing.length > 0) {
       await fetch(`${SUPABASE_URL}/rest/v1/schedules?id=eq.1`, {
-        method: 'PATCH', headers: SB,
+        method: 'PATCH', headers: await authHeaders(),
         body: JSON.stringify({ data: schedules, updated_at: new Date().toISOString() })
       });
     } else {
       await fetch(`${SUPABASE_URL}/rest/v1/schedules`, {
-        method: 'POST', headers: SB,
+        method: 'POST', headers: await authHeaders(),
         body: JSON.stringify({ id: 1, data: schedules, updated_at: new Date().toISOString() })
       });
     }
@@ -905,13 +969,13 @@ async function postAdminComment() {
   const text  = input.value.trim();
   if (!text) return;
   input.disabled = true;
-  await fetch(`${SUPABASE_URL}/rest/v1/comments`, { method:'POST', headers: SB, body: JSON.stringify({text, is_admin:true}) });
+  await fetch(`${SUPABASE_URL}/rest/v1/comments`, { method:'POST', headers: await authHeaders(), body: JSON.stringify({text, is_admin:true}) });
   input.value = ''; input.disabled = false;
   await loadComments();
   showToast('Aviso postado!');
 }
 async function deleteComment(id) {
-  await fetch(`${SUPABASE_URL}/rest/v1/comments?id=eq.${id}`, { method:'DELETE', headers: SB });
+  await fetch(`${SUPABASE_URL}/rest/v1/comments?id=eq.${id}`, { method:'DELETE', headers: await authHeaders() });
   await loadComments();
   showToast('Aviso removido.');
 }

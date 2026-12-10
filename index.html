@@ -689,8 +689,7 @@
 <div class="modal-overlay" id="status-modal">
   <div class="modal">
     <h3>Atualizar Status</h3>
-    <input class="modal-input" id="status-password" type="password" placeholder="Senha de admin" />
-    <div class="modal-error" id="modal-error">Senha incorreta.</div>
+    <div class="modal-error" id="modal-error">Só o admin pode mudar o status.</div>
     <div class="status-options">
       <div class="status-opt selected" data-color="green"  onclick="selectStatus(this)"><div class="sdot" style="background:#1a7a3c"></div> No horário</div>
       <div class="status-opt"          data-color="yellow" onclick="selectStatus(this)"><div class="sdot" style="background:#f5c842"></div> Leve atraso</div>
@@ -730,7 +729,6 @@
 <script>
 const SUPABASE_URL  = 'https://wkakcgqyqpzfbeunedji.supabase.co';
 const SUPABASE_KEY  = 'sb_publishable_gia3FwnKYlPaHOPB0zDDDg_dnyDow5X';
-const ADMIN_PASSWORD = 'batata';
 const COMMENT_LIFETIME_HOURS = 24;
 
 const SB = {
@@ -988,8 +986,15 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.9.1';
+const APP_VERSION = '2.10.0';
 const CHANGELOG = [
+  {
+    version: '2.10.0', date: '10/12/2026',
+    items: [
+      'Admin mais forte: nada de senha no código do site — o admin agora entra com a conta do site.',
+      'O banco agora trava as tabelas de admin: só quem é admin muda status, horários, links e selos.',
+    ]
+  },
   {
     version: '2.9.1', date: '10/12/2026',
     items: [
@@ -2583,10 +2588,11 @@ async function openProfile(reporterId) {
 
 async function deleteMyReport(id) {
   if (!id) return;
+  if (!currentUser) { notifyToast('Entra na tua conta pra apagar.'); switchTab('comunidade'); return; }
   if (!confirm('Apagar este reporte?')) return;
   const myId = myReporterId();
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?id=eq.${id}&reporter_id=eq.${encodeURIComponent(myId)}`, { method: 'DELETE', headers: SB });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?id=eq.${id}&reporter_id=eq.${encodeURIComponent(myId)}`, { method: 'DELETE', headers: await authHeaders() });
     if (!r.ok) { notifyToast('Não consegui apagar. Tenta de novo.'); return; }
     notifyToast('Reporte apagado.');
     loadTopReporters();
@@ -2631,10 +2637,11 @@ async function postSuggestion() {
 }
 async function deleteSuggestion(id) {
   if (!id) return;
+  if (!currentUser) { notifyToast('Entra na tua conta pra apagar.'); switchTab('comunidade'); return; }
   if (!confirm('Apagar esta sugestão?')) return;
   const myId = myReporterId();
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/suggestions?id=eq.${id}&reporter_id=eq.${encodeURIComponent(myId)}`, { method: 'DELETE', headers: SB });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/suggestions?id=eq.${id}&reporter_id=eq.${encodeURIComponent(myId)}`, { method: 'DELETE', headers: await authHeaders() });
     if (!r.ok) { notifyToast('Não consegui apagar. Tenta de novo.'); return; }
     loadSuggestions();
     if (currentProfileId) openProfile(currentProfileId);
@@ -2981,7 +2988,10 @@ function applyHeaderStatus() {
   document.getElementById('status-label').textContent = `${trackerLine === 'sul' ? 'Sul' : 'Norte'}: ${s.label}${delayText}`;
 }
 
-function openStatusModal()  { document.getElementById('status-modal').classList.add('open'); document.getElementById('status-password').value=''; document.getElementById('modal-error').style.display='none'; }
+function openStatusModal()  {
+  if (!currentUser) { notifyToast('Entra na tua conta pra mudar o status.'); switchTab('comunidade'); return; }
+  document.getElementById('status-modal').classList.add('open'); document.getElementById('modal-error').style.display='none';
+}
 function closeStatusModal() { document.getElementById('status-modal').classList.remove('open'); }
 function selectStatus(el) {
   document.querySelectorAll('.status-opt').forEach(e=>e.classList.remove('selected'));
@@ -2989,25 +2999,32 @@ function selectStatus(el) {
   selectedStatus = el.dataset.color;
 }
 async function saveStatus() {
-  if (document.getElementById('status-password').value !== ADMIN_PASSWORD) {
+  if (!currentUser) {
+    document.getElementById('modal-error').textContent = 'Entra na tua conta pra mudar o status.';
     document.getElementById('modal-error').style.display='block'; return;
   }
   try {
     // Salva status da linha ativa no tracker
     const line = trackerLine;
     const color = selectedStatus;
+    const h = await authHeaders();
     const check = await fetch(`${SUPABASE_URL}/rest/v1/status?line=eq.${line}`, { headers: SB });
     const existing = await check.json();
+    let r;
     if (existing && existing.length > 0) {
-      await fetch(`${SUPABASE_URL}/rest/v1/status?line=eq.${line}`, {
-        method:'PATCH', headers: SB,
+      r = await fetch(`${SUPABASE_URL}/rest/v1/status?line=eq.${line}`, {
+        method:'PATCH', headers: h,
         body: JSON.stringify({ color, updated_at: new Date().toISOString() })
       });
     } else {
-      await fetch(`${SUPABASE_URL}/rest/v1/status`, {
-        method:'POST', headers: SB,
+      r = await fetch(`${SUPABASE_URL}/rest/v1/status`, {
+        method:'POST', headers: h,
         body: JSON.stringify({ line, color, updated_at: new Date().toISOString() })
       });
+    }
+    if (!r.ok) {
+      document.getElementById('modal-error').textContent = 'Só o admin pode mudar o status.';
+      document.getElementById('modal-error').style.display='block'; return;
     }
     lineStatuses[line] = color;
     applyHeaderStatus();
