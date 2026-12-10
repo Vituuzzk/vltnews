@@ -1048,8 +1048,15 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.10.8';
+const APP_VERSION = '2.10.9';
 const CHANGELOG = [
+  {
+    version: '2.10.9', date: '10/12/2026',
+    items: [
+      'Dá pra comentar nos reportes do trem — toca no 🚃 e comenta.',
+      'O mapa agora segue a estação com mais confirmações, não só o último reporte.',
+    ]
+  },
   {
     version: '2.10.8', date: '10/12/2026',
     items: [
@@ -1582,7 +1589,7 @@ function updateOneTrainMarker(line) {
       if (c) {
         if (!marker._map) marker.addTo(mapObj);
         marker.setLatLng(c);
-        setTrainLabel(marker, '📍 ' + (STATION_FULL[cs.rep.station] || cs.rep.station));
+        setTrainLabel(marker, '📍 ' + (STATION_FULL[cs.rep.station] || cs.rep.station) + (communityConsensus[line] >= 2 ? ' · 👥 ' + communityConsensus[line] : ''));
       }
       return;
     } else {
@@ -1596,7 +1603,8 @@ function updateOneTrainMarker(line) {
   if (!marker._map) marker.addTo(mapObj);
   const frac = result.dir === 0 ? result.pct : 1 - result.pct;
   marker.setLatLng(pointAlongPolyline(poly, frac));
-  setTrainLabel(marker, trainLabelText(line, result));
+  const labelText = trainLabelText(line, result);
+  setTrainLabel(marker, trackerMode === 'comunidade' && communityConsensus[line] >= 2 ? labelText + ' · 👥 ' + communityConsensus[line] : labelText);
 
 }
 
@@ -1945,18 +1953,20 @@ function trainDetailHtml(line) {
   const statusPill = (txt, bg) => '<span class="train-sheet-status" style="background:' + bg + '">' + txt + '</span>';
   const progress = pct => '<div class="train-sheet-progress"><i style="width:' + Math.round(pct * 100) + '%;background:' + (line === 'sul' ? '#23a455' : '#2b7de9') + '"></i></div>';
 
-  let result = null, nowRef = effectiveNowMin(line), communityNote = '';
+  let result = null, nowRef = effectiveNowMin(line), communityNote = '', anchorRepId = null;
   if (trackerMode === 'comunidade') {
     const cs = computeCommunityState(line);
     if (cs && cs.mode === 'walking' && cs.result) {
       result = cs.result;
       nowRef = nowMin() - (cs.impliedDelay || 0);
       communityNote = 'Posição estimada a partir de reporte da comunidade há ' + Math.round(cs.ageMin) + ' min.' + (communityConsensus[line] >= 2 ? ' 👥 ' + communityConsensus[line] + ' pessoas confirmaram o trem aqui.' : '');
+      anchorRepId = cs.rep.id;
     } else if (cs && cs.mode === 'static' && cs.rep) {
       return head('Modo comunidade') + statusPill('Reportado', '#555')
         + row('Última estação', escapeHtml(full(cs.rep.station)))
         + row('Reportado há', Math.round(cs.ageMin) + ' min')
-        + '<div class="train-sheet-note">O reporte não bateu com a grade oficial, por isso a posição é só a estação informada.</div>';
+        + '<div class="train-sheet-note">O reporte não bateu com a grade oficial, por isso a posição é só a estação informada.</div>'
+        + reportCommentsSectionHtml(cs.rep.id);
     } else {
       return head('Modo comunidade') + statusPill('Sem informações', '#555')
         + '<div class="train-sheet-note">Nenhum reporte recente da comunidade para esta linha.</div>';
@@ -1981,7 +1991,7 @@ function trainDetailHtml(line) {
       + row('Última estação', escapeHtml(full(lastSt)))
       + row('Próxima parada', escapeHtml(full(nextSt)), 'chegada às ' + result.nextTime + (etaMin > 0 ? ' · em ' + etaMin + ' min' : ' · agora'))
       + row('Chegada ao destino', escapeHtml(full(dest)), 'prevista às ' + endTime)
-      + (communityNote ? '<div class="train-sheet-note">' + communityNote + '</div>' : '');
+      + (communityNote ? '<div class="train-sheet-note">' + communityNote + '</div>' : '') + (anchorRepId ? reportCommentsSectionHtml(anchorRepId) : '');
   }
   if (result.state === 'stopped') {
     const nextSt = result.nextStations || result.stations;
@@ -1990,14 +2000,78 @@ function trainDetailHtml(line) {
       + row('Última estação', escapeHtml(full(result.stations[result.stations.length - 1])))
       + row('Próxima partida', result.nextTime, 'em ' + result.waitMin + ' min')
       + row('Sentido da próxima', nextSentido)
-      + (communityNote ? '<div class="train-sheet-note">' + communityNote + '</div>' : '');
+      + (communityNote ? '<div class="train-sheet-note">' + communityNote + '</div>' : '') + (anchorRepId ? reportCommentsSectionHtml(anchorRepId) : '');
   }
   // waiting
   const waitMin = Math.max(0, toMin(result.nextTime) - nowRef);
   return head('Grade oficial' + delayNote) + statusPill('Aguardando próxima viagem', '#888') + progress(0)
     + row('Próxima partida', result.nextTime, waitMin > 0 ? 'em ' + waitMin + ' min' : 'agora')
     + row('Sentido', sentido)
-    + (communityNote ? '<div class="train-sheet-note">' + communityNote + '</div>' : '');
+    + (communityNote ? '<div class="train-sheet-note">' + communityNote + '</div>' : '') + (anchorRepId ? reportCommentsSectionHtml(anchorRepId) : '');
+}
+
+// ── Comentários nos reportes do trem ──
+let reportComments = {}; // report_id -> [comentários]
+let reportCommentsLoadedAt = {};
+let reportCommentDraft = '';
+let reportCommentDraftFor = null;
+async function loadReportComments(repId) {
+  if (!repId) return;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/report_comments?report_id=eq.${repId}&select=id,report_id,user_id,user_seq,text,created_at&order=created_at.asc&limit=50`, { headers: SB });
+    if (!r.ok) return;
+    reportComments[repId] = await r.json();
+    reportCommentsLoadedAt[repId] = Date.now();
+  } catch (e) {}
+}
+function ensureReportComments(repId) {
+  if (!repId) return;
+  if (!reportComments[repId] || (Date.now() - (reportCommentsLoadedAt[repId] || 0) > 60000)) {
+    loadReportComments(repId).then(() => { if (openTrainLine) refreshTrainDetail(); });
+  }
+}
+function reportCommentsSectionHtml(repId) {
+  if (!repId) return '';
+  ensureReportComments(repId);
+  const list = reportComments[repId] || [];
+  const draft = (reportCommentDraftFor === repId) ? reportCommentDraft : '';
+  const items = list.length ? list.map(c => {
+    const prof = reporterProfiles[c.user_id] || null;
+    const name = (prof && prof.nickname) ? prof.nickname : (c.user_seq ? 'Usuário #' + String(c.user_seq).padStart(3, '0') : 'Alguém');
+    const mine = currentUser && c.user_id === currentUser.id;
+    const canDel = mine || isAdminUser === true;
+    return '<div class="news-comment"><div class="rank-avatar">' + avatarHtml(prof, c.user_seq || 0, 30) + '</div><div class="news-comment-body"><div class="news-comment-name">' + escapeHtml(name) + ' <span class="news-comment-time">' + timeAgo(c.created_at) + '</span>' + (canDel ? ' <button class="report-del" title="Apagar comentário" onclick="deleteReportComment(' + c.id + ', ' + repId + ')">🗑️</button>' : '') + '</div><div class="news-comment-text">' + escapeHtml(c.text) + '</div></div></div>';
+  }).join('') : '<div class="empty-comments">Nenhum comentário ainda. Pergunta ou confirma aqui!</div>';
+  return '<div class="station-sec">Comentários do reporte</div>'
+    + '<div class="news-comments" style="border-top:none;padding-top:0;margin-top:0">' + items + '</div>'
+    + '<div class="news-comment-form"><input class="news-comment-input" id="report-comment-input" placeholder="Comenta esse reporte..." maxlength="280" value="' + escapeAttrJs(escapeHtml(draft)) + '" oninput="reportCommentDraft = this.value; reportCommentDraftFor = ' + repId + '" onkeydown="if(event.keyCode===13)postReportComment(' + repId + ')"><button class="comment-send" onclick="postReportComment(' + repId + ')">Enviar</button></div>';
+}
+async function postReportComment(repId) {
+  const input = document.getElementById('report-comment-input');
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+  const myId = myReporterId() || getOrCreateReporterId();
+  let mySeq = null;
+  try { const v = localStorage.getItem('vlt_reporter_seq'); mySeq = v ? parseInt(v, 10) : null; } catch (e) {}
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/report_comments`, { method: 'POST', headers: currentUser ? await authHeaders() : SB, body: JSON.stringify({ report_id: repId, user_id: myId, user_seq: mySeq, text }) });
+    if (!r.ok) { notifyToast('Não consegui enviar. Tenta de novo.'); return; }
+    reportCommentDraft = ''; reportCommentDraftFor = null;
+    await loadReportComments(repId);
+    refreshTrainDetail();
+  } catch (e) { notifyToast('Não consegui enviar. Tenta de novo.'); }
+}
+async function deleteReportComment(id, repId) {
+  if (!id) return;
+  if (!currentUser) { notifyToast('Entra na tua conta pra apagar.'); switchTab('perfil'); return; }
+  if (!confirm('Apagar este comentário?')) return;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/report_comments?id=eq.${id}`, { method: 'DELETE', headers: await authHeaders() });
+    if (!r.ok) { notifyToast('Não consegui apagar. Tenta de novo.'); return; }
+    await loadReportComments(repId);
+    refreshTrainDetail();
+  } catch (e) { notifyToast('Não consegui apagar. Tenta de novo.'); }
 }
 
 function openTrainDetail(line) {
@@ -2200,7 +2274,7 @@ function scheduledTimeForStation(line, station, referenceMin, dirFilter) {
 // AJUSTE: calcula o estado atual do boneco da comunidade — ancora no reporte
 // real e deixa ele "andar" seguindo o ritmo da grade a partir dali
 function computeCommunityState(line) {
-  const rep = communityReports[line];
+  const rep = communityAnchor[line] || communityReports[line];
   if (!rep) return null;
   const ageMin = (Date.now() - new Date(rep.reported_at).getTime()) / 60000;
   if (ageMin > COMMUNITY_STALE_MIN) return null;
@@ -3492,6 +3566,7 @@ async function loadDelays() {
 // ── Reportes da comunidade ──
 let recentReports = [];
 let communityConsensus = { sul: 0, norte: 0 }; // quantas pessoas diferentes confirmaram o trem na mesma estação (últimos 10 min)
+let communityAnchor = { sul: null, norte: null }; // reporte-âncora: estação com mais confirmações (o mapa ajusta pra ela)
 async function loadCommunityReports() {
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/community_reports?order=reported_at.desc&limit=50`, { headers: SB });
@@ -3502,12 +3577,19 @@ async function loadCommunityReports() {
     const nowMs = Date.now();
     ['sul', 'norte'].forEach(line => {
       const latest = communityReports[line];
-      if (!latest) { communityConsensus[line] = 0; return; }
-      const ids = new Set();
+      if (!latest) { communityConsensus[line] = 0; communityAnchor[line] = null; return; }
+      // quantas pessoas diferentes confirmaram cada estação nos últimos 10 min
+      const byStation = {};
       recentReports.forEach(rep => {
-        if (rep.line === line && rep.station === latest.station && rep.reporter_id && (nowMs - new Date(rep.reported_at).getTime()) <= 10 * 60000) ids.add(rep.reporter_id);
+        if (rep.line === line && rep.station && rep.reporter_id && (nowMs - new Date(rep.reported_at).getTime()) <= 10 * 60000) {
+          (byStation[rep.station] = byStation[rep.station] || new Set()).add(rep.reporter_id);
+        }
       });
-      communityConsensus[line] = ids.size;
+      let bestStation = null, bestCount = 0;
+      Object.keys(byStation).forEach(st => { if (byStation[st].size > bestCount) { bestCount = byStation[st].size; bestStation = st; } });
+      communityConsensus[line] = bestCount;
+      // âncora: o reporte mais recente na estação com mais confirmações — o mapa ajusta pra ela
+      communityAnchor[line] = bestStation ? (recentReports.find(rep => rep.line === line && rep.station === bestStation) || null) : null;
     });
   } catch(e) {}
 }
