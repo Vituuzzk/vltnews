@@ -262,6 +262,31 @@
     .next-dep-num { font-family: 'Bebas Neue', sans-serif; font-size: 2.6rem; line-height: 1; font-weight: 700; }
     .next-dep-unit { font-size: 0.72rem; color: var(--muted); }
 
+    /* ── DETALHE DO TREM (bottom sheet) ── */
+    .train-sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 9998; opacity: 0; pointer-events: none; transition: opacity .25s; }
+    .train-sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .train-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999; background: var(--card); border-top: 2px solid var(--green); border-radius: 18px 18px 0 0; max-width: 560px; margin: 0 auto; padding: 8px 18px 26px; transform: translateY(105%); transition: transform .3s ease; box-shadow: 0 -8px 30px rgba(0,0,0,.5); }
+    .train-sheet.open { transform: translateY(0); }
+    .train-sheet-handle { width: 44px; height: 5px; border-radius: 3px; background: var(--border); margin: 6px auto 14px; }
+    .train-sheet-head { display: flex; align-items: center; gap: 12px; }
+    .train-sheet-badge { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 1.05rem; letter-spacing: 1px; color: #fff; flex-shrink: 0; }
+    .train-sheet-badge.sul { background: #1a7a3c; }
+    .train-sheet-badge.norte { background: #2b7de9; }
+    .train-sheet-title { flex: 1; min-width: 0; }
+    .train-sheet-title b { font-size: 1.05rem; }
+    .train-sheet-title span { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 1px; }
+    .train-sheet-close { background: var(--panel); border: 1px solid var(--border); color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-size: 1.05rem; cursor: pointer; flex-shrink: 0; }
+    .train-sheet-status { display: inline-block; margin-top: 14px; font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #fff; padding: 4px 10px; border-radius: 20px; }
+    .train-sheet-progress { height: 6px; background: var(--track); border-radius: 3px; margin: 14px 0 6px; overflow: hidden; }
+    .train-sheet-progress i { display: block; height: 100%; border-radius: 3px; }
+    .train-sheet-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    .train-sheet-row:last-child { border-bottom: none; }
+    .train-sheet-row .lbl { color: var(--muted); flex-shrink: 0; }
+    .train-sheet-row .val { font-weight: 600; text-align: right; }
+    .train-sheet-row .val small { display: block; color: var(--muted); font-weight: 400; font-size: 0.75rem; }
+    .train-sheet-note { margin-top: 12px; font-size: 0.75rem; color: var(--muted); }
+    .train-marker { cursor: pointer; }
+
     /* ── MAPA ── */
     .map-body { padding: 16px; }
     #map { height: 380px; border-radius: 10px; border: 1px solid var(--border); z-index: 1; }
@@ -494,6 +519,14 @@
 
 <div class="toast" id="toast"></div>
 
+<div class="train-sheet-backdrop" id="train-sheet-backdrop" onclick="closeTrainDetail()"></div>
+<div class="train-sheet" id="train-sheet">
+  <div class="train-sheet-handle"></div>
+  <div id="train-sheet-content"></div>
+</div>
+
+
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const SUPABASE_URL  = 'https://wkakcgqyqpzfbeunedji.supabase.co';
@@ -642,8 +675,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const CHANGELOG = [
+  {
+    version: '1.8.0', date: '10/12/2026',
+    items: [
+      'Ao tocar no trem do mapa, abre uma janela com linha, sentido, última estação, próxima parada e horário estimado.',
+    ]
+  },
   {
     version: '1.7.0', date: '10/12/2026',
     items: [
@@ -809,11 +848,13 @@ function initMap() {
     });
   });
   trainMarkers.sul = L.marker([-3.681, -40.353], {
-    icon: L.divIcon({ className: 'train-marker', html: '<span style="background:#23a455;border-radius:50%;padding:2px;">🚃</span>', iconSize: [28, 28], iconAnchor: [14, 14] })
+    icon: L.divIcon({ className: 'train-marker', html: '<span style="background:#23a455;border:2px solid #fff;border-radius:50%;padding:2px;box-shadow:0 0 0 2px rgba(0,0,0,.35);">🚃</span>', iconSize: [28, 28], iconAnchor: [14, 14] })
   }).addTo(mapObj);
   trainMarkers.norte = L.marker([-3.681, -40.353], {
-    icon: L.divIcon({ className: 'train-marker', html: '<span style="background:#2b7de9;border-radius:50%;padding:2px;">🚃</span>', iconSize: [28, 28], iconAnchor: [14, 14] })
+    icon: L.divIcon({ className: 'train-marker', html: '<span style="background:#2b7de9;border:2px solid #fff;border-radius:50%;padding:2px;box-shadow:0 0 0 2px rgba(0,0,0,.35);">🚃</span>', iconSize: [28, 28], iconAnchor: [14, 14] })
   }).addTo(mapObj);
+  trainMarkers.sul.on('click', () => openTrainDetail('sul'));
+  trainMarkers.norte.on('click', () => openTrainDetail('norte'));
   updateTrainMarker();
   renderNextDepartures();
 }
@@ -853,7 +894,7 @@ function updateOneTrainMarker(line) {
       if (c) {
         if (!marker._map) marker.addTo(mapObj);
         marker.setLatLng(c);
-        marker.bindPopup('🚃 VLT ' + label + '<br>Reportado em ' + escapeHtml(cs.rep.station));
+
       }
       return;
     } else {
@@ -867,8 +908,7 @@ function updateOneTrainMarker(line) {
   if (!marker._map) marker.addTo(mapObj);
   const frac = result.dir === 0 ? result.pct : 1 - result.pct;
   marker.setLatLng(pointAlongPolyline(poly, frac));
-  const statusTxt = result.state === 'moving' ? 'Em movimento' : result.state === 'stopped' ? 'Parado no fim da viagem' : 'Aguardando próxima viagem';
-  marker.bindPopup('🚃 VLT ' + label + '<br>' + statusTxt);
+
 }
 
 function updateTrainMarker() {
@@ -876,6 +916,99 @@ function updateTrainMarker() {
   updateOneTrainMarker('norte');
 }
 
+
+
+// ── Detalhe do trem: janela ao tocar no 🚃 do mapa ──
+let openTrainLine = null;
+
+function trainDetailHtml(line) {
+  const label = line === 'sul' ? 'VLT Sul' : 'VLT Norte';
+  const full = n => STATION_FULL[n] || n;
+  const delay = (typeof lineDelays !== 'undefined' && lineDelays[line]) || 0;
+  const delayNote = delay > 0 ? ' (+' + delay + ' min de atraso informado)' : '';
+  const head = (sub) => '<div class="train-sheet-head">'
+    + '<div class="train-sheet-badge ' + line + '">' + (line === 'sul' ? 'SUL' : 'NORTE') + '</div>'
+    + '<div class="train-sheet-title"><b>🚃 ' + label + '</b><span>' + sub + '</span></div>'
+    + '<button class="train-sheet-close" onclick="closeTrainDetail()">✕</button></div>';
+  const row = (lbl, val, sub) => '<div class="train-sheet-row"><span class="lbl">' + lbl + '</span><span class="val">' + val + (sub ? '<small>' + sub + '</small>' : '') + '</span></div>';
+  const statusPill = (txt, bg) => '<span class="train-sheet-status" style="background:' + bg + '">' + txt + '</span>';
+  const progress = pct => '<div class="train-sheet-progress"><i style="width:' + Math.round(pct * 100) + '%;background:' + (line === 'sul' ? '#23a455' : '#2b7de9') + '"></i></div>';
+
+  let result = null, nowRef = effectiveNowMin(line), communityNote = '';
+  if (trackerMode === 'comunidade') {
+    const cs = computeCommunityState(line);
+    if (cs && cs.mode === 'walking' && cs.result) {
+      result = cs.result;
+      nowRef = nowMin() - (cs.impliedDelay || 0);
+      communityNote = 'Posição estimada a partir de reporte da comunidade há ' + Math.round(cs.ageMin) + ' min.';
+    } else if (cs && cs.mode === 'static' && cs.rep) {
+      return head('Modo comunidade') + statusPill('Reportado', '#555')
+        + row('Última estação', escapeHtml(full(cs.rep.station)))
+        + row('Reportado há', Math.round(cs.ageMin) + ' min')
+        + '<div class="train-sheet-note">O reporte não bateu com a grade oficial, por isso a posição é só a estação informada.</div>';
+    } else {
+      return head('Modo comunidade') + statusPill('Sem informações', '#555')
+        + '<div class="train-sheet-note">Nenhum reporte recente da comunidade para esta linha.</div>';
+    }
+  } else {
+    result = findTripState(line);
+  }
+  if (!result) {
+    return head('Grade oficial') + statusPill('Fora de operação', '#555')
+      + '<div class="train-sheet-note">Nenhuma viagem na grade neste momento.</div>';
+  }
+  const origin = result.stations[0], dest = result.stations[result.stations.length - 1];
+  const sentido = escapeHtml(full(origin)) + ' → ' + escapeHtml(full(dest));
+
+  if (result.state === 'moving') {
+    const lastSt = result.stations[result.curSt];
+    const nextSt = result.stations[result.curSt + 1];
+    const etaMin = Math.max(0, toMin(result.nextTime) - nowRef);
+    const endTime = result.trip[result.trip.length - 1];
+    return head('Grade oficial' + delayNote) + statusPill('Em movimento', '#1a7a3c') + progress(result.pct)
+      + row('Sentido', sentido)
+      + row('Última estação', escapeHtml(full(lastSt)))
+      + row('Próxima parada', escapeHtml(full(nextSt)), 'chegada às ' + result.nextTime + (etaMin > 0 ? ' · em ' + etaMin + ' min' : ' · agora'))
+      + row('Chegada ao destino', escapeHtml(full(dest)), 'prevista às ' + endTime)
+      + (communityNote ? '<div class="train-sheet-note">' + communityNote + '</div>' : '');
+  }
+  if (result.state === 'stopped') {
+    const nextSt = result.nextStations || result.stations;
+    const nextSentido = escapeHtml(full(nextSt[0])) + ' → ' + escapeHtml(full(nextSt[nextSt.length - 1]));
+    return head('Grade oficial' + delayNote) + statusPill('Parado no fim da viagem', '#f5c842') + progress(1)
+      + row('Última estação', escapeHtml(full(result.stations[result.stations.length - 1])))
+      + row('Próxima partida', result.nextTime, 'em ' + result.waitMin + ' min')
+      + row('Sentido da próxima', nextSentido)
+      + (communityNote ? '<div class="train-sheet-note">' + communityNote + '</div>' : '');
+  }
+  // waiting
+  const waitMin = Math.max(0, toMin(result.nextTime) - nowRef);
+  return head('Grade oficial' + delayNote) + statusPill('Aguardando próxima viagem', '#888') + progress(0)
+    + row('Próxima partida', result.nextTime, waitMin > 0 ? 'em ' + waitMin + ' min' : 'agora')
+    + row('Sentido', sentido)
+    + (communityNote ? '<div class="train-sheet-note">' + communityNote + '</div>' : '');
+}
+
+function openTrainDetail(line) {
+  openTrainLine = line;
+  document.getElementById('train-sheet-content').innerHTML = trainDetailHtml(line);
+  document.getElementById('train-sheet').classList.add('open');
+  document.getElementById('train-sheet-backdrop').classList.add('open');
+}
+
+function refreshTrainDetail() {
+  if (!openTrainLine) return;
+  const el = document.getElementById('train-sheet-content');
+  if (el && document.getElementById('train-sheet').classList.contains('open')) {
+    el.innerHTML = trainDetailHtml(openTrainLine);
+  }
+}
+
+function closeTrainDetail() {
+  openTrainLine = null;
+  document.getElementById('train-sheet').classList.remove('open');
+  document.getElementById('train-sheet-backdrop').classList.remove('open');
+}
 
 // ── Próximas partidas: próxima saída de cada linha + contagem regressiva ──
 function nextDeparturesForLine(line) {
@@ -1672,7 +1805,7 @@ async function init() {
   renderNextDepartures();
   renderSchedule();
   setInterval(renderTracker, 60000);
-  setInterval(renderNextDepartures, 30000);
+  setInterval(() => { renderNextDepartures(); refreshTrainDetail(); }, 30000);
   setInterval(loadComments,  120000);
   setInterval(async () => { await Promise.all([loadCommunityReports(), loadVerifiedReporters()]); if (trackerMode==='comunidade') renderTracker(); }, 30000);
 }
