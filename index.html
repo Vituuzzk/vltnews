@@ -11,6 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -355,6 +356,9 @@
     .bottom-nav button { flex: 1; background: none; border: none; color: var(--muted); font-size: 0.68rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; cursor: pointer; }
     .bottom-nav button span { font-size: 1.25rem; line-height: 1; }
     .bottom-nav button.active { color: var(--green2); }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; font-size: 1.3rem; line-height: 1; vertical-align: middle; }
+    .card-header .material-symbols-outlined { font-size: 1.25rem; }
+    .bottom-nav button .material-symbols-outlined { font-size: 1.4rem; }
     .station-photo-btn { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
     .op-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
     .op-row:last-child { border-bottom: none; }
@@ -487,7 +491,7 @@
   <!-- PRÓXIMAS PARTIDAS -->
   <div class="card" id="sec-inicio">
     <div class="card-header">
-      <span>⏱️</span><h2>Próximas partidas</h2>
+      <span class="material-symbols-outlined">schedule</span><h2>Próximas partidas</h2>
       <span class="badge">GRADE OFICIAL</span>
     </div>
     <div id="next-departures"></div>
@@ -496,7 +500,7 @@
   <!-- STATUS OPERACIONAL -->
   <div class="card">
     <div class="card-header">
-      <span>🚦</span><h2>Status operacional</h2>
+      <span class="material-symbols-outlined">traffic</span><h2>Status operacional</h2>
       <span class="badge">ADMIN</span>
     </div>
     <div id="op-status"></div>
@@ -505,7 +509,7 @@
   <!-- TRACKER -->
   <div class="card" id="sec-rastreador">
     <div class="card-header">
-      <span>🚃</span>
+      <span class="material-symbols-outlined">directions_railway</span>
       <h2>Rastreador</h2>
       <span class="badge live" id="tracker-badge">● AO VIVO</span>
     </div>
@@ -525,7 +529,7 @@
   <!-- MAPA -->
   <div class="card" id="sec-mapa">
     <div class="card-header">
-      <span>🗺️</span><h2>Mapa</h2>
+      <span class="material-symbols-outlined">map</span><h2>Mapa</h2>
       <span class="badge">TRILHOS E PARADAS</span>
     </div>
     <div class="map-body">
@@ -543,21 +547,21 @@
   <!-- TOP COLABORADORES -->
   <div class="card">
     <div class="card-header">
-      <span>🏆</span><h2>Top colaboradores</h2><span class="badge">COMUNIDADE</span>
+      <span class="material-symbols-outlined">emoji_events</span><h2>Top colaboradores</h2><span class="badge">COMUNIDADE</span>
     </div>
     <div id="top-reporters"><div class="top-empty">Carregando...</div></div>
-    <div class="card-footer">Quem mais reporta o trem ajuda todo mundo a saber onde ele está.<br /><button class="station-photo-btn" onclick="openMyProfile()" style="margin-top:10px">👤 Meu perfil</button></div>
+    <div class="card-footer">Quem mais reporta o trem ajuda todo mundo a saber onde ele está.<br /><button class="station-photo-btn" onclick="openMyProfile()" style="margin-top:10px"><span class="material-symbols-outlined" style="font-size:1rem;vertical-align:-3px">person</span> Meu perfil</button></div>
   </div>
 
   <div class="card">
-    <div class="card-header"><span>🔗</span><h2>Links</h2></div>
+    <div class="card-header"><span class="material-symbols-outlined">link</span><h2>Links</h2></div>
     <div class="links-body" id="links-body"></div>
   </div>
 
   <!-- MURAL -->
   <div class="card">
     <div class="card-header">
-      <span>📢</span><h2>Mural de Avisos</h2>
+      <span class="material-symbols-outlined">campaign</span><h2>Mural de Avisos</h2>
       <span class="badge">SOME EM 24H</span>
     </div>
     <div class="comments-body">
@@ -574,7 +578,7 @@
   <!-- LINHA DO TEMPO -->
   <div class="card" id="sec-noticias">
     <div class="card-header">
-      <span>📰</span><h2>Linha do Tempo</h2>
+      <span class="material-symbols-outlined">newspaper</span><h2>Linha do Tempo</h2>
       <span class="badge">NOTÍCIAS DO VLT</span>
     </div>
     <div class="timeline-body">
@@ -586,7 +590,7 @@
 
   <!-- HORÁRIOS -->
   <div class="card" id="sec-horarios">
-    <div class="card-header"><span>🕐</span><h2>Horários</h2></div>
+    <div class="card-header"><span class="material-symbols-outlined">schedule</span><h2>Horários</h2></div>
     <div class="schedule-body">
       <div class="schedule-line-tabs">
         <div class="schedule-tab active" onclick="selectScheduleLine('sul', this)">VLT Sul</div>
@@ -611,11 +615,11 @@
 
 <!-- BARRA DE NAVEGAÇÃO -->
 <nav class="bottom-nav" id="bottom-nav">
-  <button data-target="sec-inicio" onclick="navTo('sec-inicio')" class="active"><span>🏠</span>Início</button>
-  <button data-target="sec-rastreador" onclick="navTo('sec-rastreador')"><span>🚃</span>Trem</button>
-  <button data-target="sec-mapa" onclick="navTo('sec-mapa')"><span>🗺️</span>Mapa</button>
-  <button data-target="sec-noticias" onclick="navTo('sec-noticias')"><span>📰</span>Notícias</button>
-  <button data-target="sec-horarios" onclick="navTo('sec-horarios')"><span>🕐</span>Horários</button>
+  <button data-target="sec-inicio" onclick="navTo('sec-inicio')" class="active"><span class="material-symbols-outlined">home</span>Início</button>
+  <button data-target="sec-rastreador" onclick="navTo('sec-rastreador')"><span class="material-symbols-outlined">directions_railway</span>Trem</button>
+  <button data-target="sec-mapa" onclick="navTo('sec-mapa')"><span class="material-symbols-outlined">map</span>Mapa</button>
+  <button data-target="sec-noticias" onclick="navTo('sec-noticias')"><span class="material-symbols-outlined">newspaper</span>Notícias</button>
+  <button data-target="sec-horarios" onclick="navTo('sec-horarios')"><span class="material-symbols-outlined">schedule</span>Horários</button>
 </nav>
 
 <!-- STATUS MODAL -->
@@ -814,8 +818,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.5.1';
+const APP_VERSION = '2.5.2';
 const CHANGELOG = [
+  {
+    version: '2.5.2', date: '10/12/2026',
+    items: [
+      'Ícones de verdade no site todo (Material Symbols): barra de navegação, títulos das seções, botão de perfil e botão de instalar o app — sem mais emojis genéricos.',
+    ]
+  },
   {
     version: '2.5.1', date: '10/12/2026',
     items: [
@@ -2792,7 +2802,7 @@ function promptInstall() {
   const label = document.getElementById('status-label');
   if (!label || !label.parentElement) return;
   const b = document.createElement('button');
-  b.id = 'install-btn'; b.className = 'install-btn'; b.textContent = '📲 Instalar app'; b.style.display = 'none';
+  b.id = 'install-btn'; b.className = 'install-btn'; b.innerHTML = '<span class="material-symbols-outlined" style="font-size:1.05rem;vertical-align:-3px">install_mobile</span> Instalar app'; b.style.display = 'none';
   b.onclick = promptInstall;
   label.parentElement.appendChild(b);
 })();
