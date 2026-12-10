@@ -209,6 +209,7 @@
     .link-btn:hover { border-color: var(--green); background: rgba(26,122,60,.1); transform: translateX(4px); }
     .link-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
     .link-icon.inst { background: #4a1a3a; }
+    .link-icon img { width: 20px; height: 20px; display: block; }
     .link-icon.wpp  { background: #1a4d2a; }
     .link-icon.chan { background: #1a2a4a; }
     .link-arrow { margin-left: auto; color: var(--muted); font-size: 0.8rem; }
@@ -813,8 +814,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.5.1';
 const CHANGELOG = [
+  {
+    version: '2.5.1', date: '10/12/2026',
+    items: [
+      'Links com os ícones reais das redes sociais (Instagram, WhatsApp, Facebook, YouTube...) em vez de emojis genéricos — o logo de cada rede aparece no botão.',
+    ]
+  },
   {
     version: '2.5.0', date: '10/12/2026',
     items: [
@@ -2640,6 +2647,38 @@ async function postComment() {
 // ── Links ──
 const LINK_ICONS = ['📸','💬','📢','🌐','📌','🎵'];
 const LINK_COLORS = ['inst','wpp','chan','wpp','inst','chan'];
+// Ícones reais das redes sociais (banco de ícones Simple Icons) em vez de emojis genéricos.
+// Detecta a rede pelo nome ou pela URL do link; sem marca conhecida, mantém o emoji.
+const LINK_BRANDS = [
+  ['instagram', 'instagram', 'inst'],
+  ['whatsapp', 'whatsapp', 'wpp'],
+  ['wa.me', 'whatsapp', 'wpp'],
+  ['facebook', 'facebook', 'chan'],
+  ['fb.com', 'facebook', 'chan'],
+  ['fb.me', 'facebook', 'chan'],
+  ['youtube', 'youtube', 'chan'],
+  ['youtu.be', 'youtube', 'chan'],
+  ['telegram', 'telegram', 'chan'],
+  ['t.me', 'telegram', 'chan'],
+  ['tiktok', 'tiktok', 'chan'],
+  ['twitter', 'x', 'chan'],
+  ['x.com', 'x', 'chan'],
+  ['spotify', 'spotify', 'chan'],
+  ['googlemaps', 'googlemaps', 'chan'],
+  ['maps', 'googlemaps', 'chan'],
+];
+function linkBrand(link) {
+  const text = (((link.name || '') + ' ' + (link.url || '')).toLowerCase());
+  for (const [key, slug, color] of LINK_BRANDS) {
+    if (text.includes(key)) return { slug, color };
+  }
+  return null;
+}
+function linkIconHTML(link, fallbackEmoji) {
+  const brand = linkBrand(link);
+  if (!brand) return fallbackEmoji;
+  return `<img src="https://cdn.simpleicons.org/${brand.slug}/white" alt="" loading="lazy" onerror="this.outerHTML='${fallbackEmoji}'" />`;
+}
 
 async function loadLinks() {
   try {
@@ -2648,8 +2687,9 @@ async function loadLinks() {
     const body = document.getElementById('links-body');
     if (!data||data.length===0) { body.innerHTML=''; return; }
     body.innerHTML = data.map((link,i) => {
-      const icon  = LINK_ICONS[i]  || '🔗';
-      const color = LINK_COLORS[i] || 'chan';
+      const icon  = linkIconHTML(link, LINK_ICONS[i] || '🔗');
+      const brand = linkBrand(link);
+      const color = (brand && brand.color) || LINK_COLORS[i] || 'chan';
       return `<a href="${link.url||'#'}" class="link-btn" target="_blank" rel="noopener noreferrer">
         <div class="link-icon ${color}">${icon}</div>
         <span>${escapeHtml(link.name||'Link')}</span>
