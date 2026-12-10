@@ -1954,6 +1954,8 @@ function trainDetailHtml(line) {
   const progress = pct => '<div class="train-sheet-progress"><i style="width:' + Math.round(pct * 100) + '%;background:' + (line === 'sul' ? '#23a455' : '#2b7de9') + '"></i></div>';
 
   let result = null, nowRef = effectiveNowMin(line), communityNote = '', anchorRepId = null;
+  const anchorRep = communityAnchor[line] || communityReports[line];
+  if (anchorRep) anchorRepId = anchorRep.id; // comentários do reporte aparecem nos dois modos
   if (trackerMode === 'comunidade') {
     const cs = computeCommunityState(line);
     if (cs && cs.mode === 'walking' && cs.result) {
