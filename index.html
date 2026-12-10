@@ -797,6 +797,7 @@ async function signUpAccount() {
   if (error) { notifyToast(error.message === 'User already registered' ? 'Esse user já existe. Tenta entrar.' : 'Não consegui criar a conta: ' + error.message); return; }
   if (!data.session) { notifyToast('Conta criada! Agora entra com teu user e senha.'); renderAccountCard(); return; }
   currentUser = data.session.user;
+  isAdminUser = null;
   await linkAccount();
   notifyToast('Conta criada! Bem-vindo, @' + u);
   renderAccountCard();
@@ -811,6 +812,7 @@ async function signInAccount() {
   const { data, error } = await client.auth.signInWithPassword({ email: authEmail(u), password: p });
   if (error) { notifyToast('User ou senha errados.'); return; }
   currentUser = data.session.user;
+  isAdminUser = null;
   await linkAccount();
   notifyToast('Entrou! Bem-vindo de volta, @' + u);
   renderAccountCard();
@@ -819,6 +821,7 @@ async function signOutAccount() {
   const client = getAuthClient();
   if (client) { try { await client.auth.signOut(); } catch (e) {} }
   currentUser = null;
+  isAdminUser = null;
   try {
     const deviceId = localStorage.getItem('vlt_device_reporter_id');
     if (deviceId) localStorage.setItem('vlt_reporter_id', deviceId);
@@ -826,13 +829,29 @@ async function signOutAccount() {
   renderAccountCard();
   notifyToast('Você saiu da conta.');
 }
-function renderAccountCard() {
+let isAdminUser = null; // null = ainda não checado
+async function checkIsAdminSite() {
+  if (!currentUser) return false;
+  if (isAdminUser !== null) return isAdminUser;
+  const client = getAuthClient();
+  if (!client) return false;
+  try {
+    const { data, error } = await client.rpc('am_i_admin');
+    isAdminUser = !error && data === true;
+  } catch (e) { isAdminUser = false; }
+  return isAdminUser;
+}
+function openAdminPanel() { window.open('admin.html', '_blank'); }
+async function renderAccountCard() {
   const el = document.getElementById('account-box');
   if (!el) return;
   if (currentUser) {
     const u = (currentUser.user_metadata && currentUser.user_metadata.username) || 'você';
+    const admin = await checkIsAdminSite();
+    const adminBtn = admin ? '<button class="comment-send" onclick="openAdminPanel()">Painel do ADM</button>' : '';
     el.innerHTML = '<div style="font-size:0.95rem">Logado como <b>@' + escapeHtml(u) + '</b> — só você edita teu perfil.</div>'
-      + '<div style="display:flex;gap:8px;margin-top:10px"><button class="comment-send" onclick="openMyProfile()">Ver meu perfil</button>'
+      + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="comment-send" onclick="openMyProfile()">Ver meu perfil</button>'
+      + adminBtn
       + '<button class="station-photo-btn" onclick="signOutAccount()">Sair</button></div>';
   } else {
     el.innerHTML = '<div style="font-size:0.88rem;line-height:1.5">Crie tua conta pra ter teu perfil protegido: só você edita. O @user aparece no ranking.</div>'
@@ -986,8 +1005,14 @@ function reporterLineHTML(rep) {
 }
 
 // ── AJUSTE: versão e changelog do site ──
-const APP_VERSION = '2.10.1';
+const APP_VERSION = '2.10.2';
 const CHANGELOG = [
+  {
+    version: '2.10.2', date: '10/12/2026',
+    items: [
+      'Quem é admin agora tem um botão pra abrir o painel direto da conta.',
+    ]
+  },
   {
     version: '2.10.1', date: '10/12/2026', admin: true,
     items: [
